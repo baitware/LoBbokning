@@ -1,0 +1,114 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Customer {
+  id        String    @id @default(cuid())
+  name      String
+  email     String    @unique
+  phone     String?
+  createdAt DateTime  @default(now())
+  bookings  Booking[]
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  slug     String    @unique
+  name     String
+  products Product[]
+}
+
+model Product {
+  id           String         @id @default(cuid())
+  sku          String         @unique
+  name         String
+  type         String // 'UNTRACKED' | 'COUNTED'
+  defaultPrice Int?
+  vatRate      Int?
+  active       Boolean        @default(true)
+  qtyOnHand    Int            @default(0)
+  location     String?
+  storageUnit  String? // NEW: 'Verkstan' | 'Uthyrningen' | 'Lilla' | 'Buren'
+  lines        BookingLine[]
+  aliases      ProductAlias[]
+  packageItems PackageItem[]
+  categoryId   String?
+  category     Category?      @relation(fields: [categoryId], references: [id])
+  Serial       Serial[]
+}
+
+model ProductAlias {
+  id        String  @id @default(cuid())
+  alias     String  @unique
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+}
+
+model Package {
+  id           String        @id @default(cuid())
+  sku          String?       @unique
+  name         String
+  defaultPrice Int?
+  active       Boolean       @default(true)
+  items        PackageItem[]
+  lines        BookingLine[]
+}
+
+model PackageItem {
+  id        String  @id @default(cuid())
+  packageId String
+  productId String
+  qty       Int     @default(1)
+  package   Package @relation(fields: [packageId], references: [id])
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@unique([packageId, productId])
+}
+
+model Serial {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  serialNo  String  @unique
+  barcode   String?
+  status    String  @default("available")
+}
+
+model Booking {
+  id            String        @id @default(cuid())
+  status        String        @default("PENDING") // 'PENDING' | 'APPROVED' | 'PICKED' | 'OUT' | 'RETURNED' | 'CLOSED' | 'DECLINED'
+  source        String?
+  externalRef   String?       @unique
+  customerId    String
+  customer      Customer      @relation(fields: [customerId], references: [id])
+  title         String?
+  pickupAt      DateTime?
+  returnAt      DateTime?
+  prepBufferMin Int           @default(0)
+  postBufferMin Int           @default(0)
+  notesCustomer String?
+  notesInternal String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  lines         BookingLine[]
+}
+
+model BookingLine {
+  id        String   @id @default(cuid())
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id])
+  rawLabel  String
+  packageId String?
+  package   Package? @relation(fields: [packageId], references: [id])
+  qty       Int      @default(1)
+  unitPrice Int?
+  vatRate   Int?
+  isMapped  Boolean  @default(false)
+}
