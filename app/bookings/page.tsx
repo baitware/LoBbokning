@@ -1,6 +1,7 @@
 // app/bookings/page.tsx
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
+import { daysExclSundays, computeLinePrice } from '@/lib/pricing';
 
 export const runtime = 'nodejs';
 
@@ -45,19 +46,36 @@ export default async function Page({ searchParams }: { searchParams?: { start?: 
     return new Date(rangeStart.getFullYear(), rangeStart.getMonth() + 1, 1);
   })();
 
-  // Fetch APPROVED/OUT/RETURNED that overlap range
+  // Fetch bookings (including lines/products/packages) — adjust filter as needed
   const bookings = await prisma.booking.findMany({
-    where: {
-      status: { in: ['APPROVED', 'OUT', 'RETURNED'] as any },
-      OR: [
-        { pickupAt: { gte: rangeStart, lt: rangeEnd } },
-        { returnAt: { gt: rangeStart, lte: rangeEnd } },
-        { AND: [{ pickupAt: { lt: rangeStart } }, { returnAt: { gt: rangeEnd } }] },
-      ],
-    },
-    include: { customer: true },
-    orderBy: [{ pickupAt: 'asc' }],
+    where:{ status:'APPROVED' }, // or your filter
+    include:{
+      customer:true,
+      lines:{
+        include:{
+          product:{ select:{ defaultPrice:true, studentPrice:true, dealX:true, dealPrice:true } },
+          package:{ select:{ defaultPrice:true, studentPrice:true, dealX:true, dealPrice:true } }
+        }
+      }
+    }
   });
+
+  function totalFor(b:any){
+    const days = daysExclSundays(b.pickupAt, b.returnAt);
+    const isStudent = !!b.customer?.isStudent;
+    const base = b.lines.reduce((sum:any,l:any)=> sum + computeLinePrice({
+      qty:l.qty, isStudent,
+      product: l.product ? {
+        defaultPrice:l.product.defaultPrice, studentPrice:l.product.studentPrice,
+        dealX:l.product.dealX, dealPrice:l.product.dealPrice
+      } : undefined,
+      pkg: l.package ? {
+        defaultPrice:l.package.defaultPrice, studentPrice:l.package.studentPrice,
+        dealX:l.package.dealX, dealPrice:l.package.dealPrice
+      } : undefined
+    }), 0);
+    return base * days;
+  }
 
   // Build days buckets + pickup/return counts for clarity
   const days: { date: Date; items: typeof bookings; pickups: number; returns: number }[] = [];

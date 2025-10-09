@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { toDate } from '@/lib/date';
 
 export default function BookingMetaClient({
   bookingId,
@@ -33,14 +34,21 @@ export default function BookingMetaClient({
   }
 
   const [form, setForm] = useState({
-    title: title || '',
-    customerName: customer?.name || '',
-    customerEmail: customer?.email || '',
-    customerPhone: customer?.phone || '',
-    pickupDate: toDateInput(pickupAt),
-    returnDate: toDateInput(returnAt),
-    notesCustomer: notesCustomer || '',
+    title: title||'',
+    customerName: customer?.name||'',
+    customerEmail: customer?.email||'',
+    customerPhone: customer?.phone||'',
+    isStudent: !!(customer as any)?.isStudent,  // ← NEW
+    pickupDate: toDate(pickupAt),
+    returnDate: toDate(returnAt),
+    notesCustomer: notesCustomer||''
   });
+
+  function broadcastStudent(v:boolean) {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('booking-student-changed', { detail: v }));
+    }
+  }
 
   function set<K extends keyof typeof form>(k: K, v: typeof form[K]) {
     setForm(prev => ({ ...prev, [k]: v }));
@@ -51,16 +59,17 @@ export default function BookingMetaClient({
     setErr(undefined);
     setBusy(true);
     const res = await fetch(`/api/bookings/${bookingId}/meta`, {
-      method: 'PATCH',
-      headers: { 'Content-Type':'application/json' },
+      method:'PATCH',
+      headers:{'Content-Type':'application/json'},
       body: JSON.stringify({
-        title: form.title,
-        customerName: form.customerName,
-        customerEmail: form.customerEmail,
-        customerPhone: form.customerPhone,
-        pickupDate: form.pickupDate,
-        returnDate: form.returnDate,
-        notesCustomer: form.notesCustomer,
+        title:form.title,
+        customerName:form.customerName,
+        customerEmail:form.customerEmail,
+        customerPhone:form.customerPhone,
+        isStudent: form.isStudent,              // ← NEW
+        pickupDate:form.pickupDate,
+        returnDate:form.returnDate,
+        notesCustomer:form.notesCustomer
       })
     });
     const j = await res.json().catch(()=> ({}));
@@ -85,6 +94,15 @@ export default function BookingMetaClient({
         <div>
           <label className="text-xs">Phone</label>
           <input value={form.customerPhone} onChange={e=>set('customerPhone', e.target.value)} className="border rounded px-2 py-1 w-full" />
+        </div>
+        <div className="flex items-center gap-2 mt-1">
+          <input
+            id="isStudent"
+            type="checkbox"
+            checked={form.isStudent}
+            onChange={e => { set('isStudent', e.target.checked); broadcastStudent(e.target.checked); }}
+          />
+          <label htmlFor="isStudent" className="text-sm">Student</label>
         </div>
       </section>
 

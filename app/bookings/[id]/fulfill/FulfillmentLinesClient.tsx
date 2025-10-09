@@ -1,43 +1,50 @@
-'use client';
-
-import useSWR from 'swr';
+ 'use client';
+import useSWR, { mutate } from 'swr';
 import ConfirmButton from '@/components/ConfirmButton';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { daysExclSundays, computeLinePrice } from '@/lib/pricing';  // ← NEW
 
-type UIProduct = { id:string; name:string; sku:string; defaultPrice:number|null; storageUnit?:string|null };
-type UIPackage = { id:string; name:string; sku?:string|null; defaultPrice:number|null; items:{ product:UIProduct; qty:number }[] };
+type UIProduct = { id:string; name:string; sku:string; defaultPrice:number|null; studentPrice?:number|null; dealX?:number|null; dealPrice?:number|null; storageUnit?:string|null };
+type UIPackage = { id:string; name:string; sku?:string|null; defaultPrice:number|null; studentPrice?:number|null; dealX?:number|null; dealPrice?:number|null; items:{ product:UIProduct; qty:number }[] };
 type UILine = { id:string; qty:number; rawLabel:string; product?:UIProduct|null; package?:UIPackage|null };
-type UIBooking = { id:string; pickupAt:string; returnAt:string; lines:UILine[] };
-
-const fetcher = (u:string)=>fetch(u).then(r=>r.json());
-
-function daysExclSundays(pickupAt?: string, returnAt?: string) {
-  if (!pickupAt || !returnAt) return 1;
-  const s = new Date(pickupAt), e = new Date(returnAt);
-  const s0 = new Date(s.getFullYear(), s.getMonth(), s.getDate());
-  const e0 = new Date(e.getFullYear(), e.getMonth(), e.getDate());
-  let n=0; for (let d=new Date(s0); d<e0; d.setDate(d.getDate()+1)) { if (d.getDay()!==0) n++; }
-  return Math.max(n,1);
-}
+type UICustomer = { isStudent?: boolean; name?:string|null; email?:string|null; phone?:string|null };
+type UIBooking = { id:string; pickupAt:string; returnAt:string; lines:UILine[]; customer?: UICustomer|null };
 
 export default function FulfillmentLinesClient({ bookingId }:{ bookingId:string }) {
   const r = useRouter();
-  const { data, mutate, isLoading } = useSWR(`/api/ui/fulfillment/${bookingId}`, fetcher);
+  const { data } = useSWR(`/api/ui/fulfillment/${bookingId}`, (u)=>fetch(u).then(r=>r.json()));
+  const isLoading = typeof data === 'undefined';
   const [err, setErr] = useState<string|null>(null);
   const [busy, setBusy] = useState<string|false>(false);
   const [add, setAdd] = useState<{ productId:string; packageId:string; rawLabel:string; qty:number }>({ productId:'', packageId:'', rawLabel:'', qty:1 });
 
-  const booking: UIBooking | undefined = data?.booking;
+  const booking: UIBooking|undefined = data?.booking;
   const products: UIProduct[] = data?.products || [];
   const packages: UIPackage[] = data?.packages || [];
   const lines: UILine[] = booking?.lines || [];
+  const isStudent = !!booking?.customer?.isStudent;
 
   const days = daysExclSundays(booking?.pickupAt, booking?.returnAt);
-  const total = lines.reduce((sum,l)=>{
-    const unit = l.package?.defaultPrice ?? l.product?.defaultPrice ?? 0;
-    return sum + unit * l.qty * days;
-  },0);
+  const total = lines.reduce((sum,l)=> {
+    const line = computeLinePrice({
+      qty: l.qty,
+      isStudent,
+      product: l.product ? {
+        defaultPrice: l.product.defaultPrice,
+        studentPrice: l.product.studentPrice,
+        dealX: l.product.dealX,
+        dealPrice: l.product.dealPrice
+      } : undefined,
+      pkg: l.package ? {
+        defaultPrice: l.package.defaultPrice,
+        studentPrice: l.package.studentPrice,
+        dealX: l.package.dealX,
+        dealPrice: l.package.dealPrice
+      } : undefined
+    });
+    return sum + line;
+  }, 0) * days;
 
   async function addLine() {
     setErr(null);
@@ -56,21 +63,21 @@ export default function FulfillmentLinesClient({ bookingId }:{ bookingId:string 
     setBusy(false);
     if (!res.ok) { const j = await res.json().catch(()=>null); setErr(`(${res.status}) ${j?.error||'Failed'}`); return;}
     setAdd({ productId:'', packageId:'', rawLabel:'', qty:1 });
-    await mutate(); r.refresh();
+    await mutate(`/api/ui/fulfillment/${bookingId}`); r.refresh();
   }
   async function setQty(id:string, qty:number) {
     setErr(null); if (qty<1) return;
     setBusy(id);
     const res = await fetch(`/api/bookings/${bookingId}/lines`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ lineId:id, qty }) });
     setBusy(false); if (!res.ok){ const j=await res.json().catch(()=>null); setErr(`(${res.status}) ${j?.error||'Failed'}`); return;}
-    await mutate(); r.refresh();
+    await mutate(`/api/ui/fulfillment/${bookingId}`); r.refresh();
   }
   async function remove(id:string) {
     setErr(null);
     setBusy(id);
     const res = await fetch(`/api/bookings/${bookingId}/lines?lineId=${encodeURIComponent(id)}`, { method:'DELETE' });
     setBusy(false); if (!res.ok){ const j=await res.json().catch(()=>null); setErr(`(${res.status}) ${j?.error||'Failed'}`); return;}
-    await mutate(); r.refresh();
+    await mutate(`/api/ui/fulfillment/${bookingId}`); r.refresh();
   }
 
   return (
@@ -89,7 +96,7 @@ export default function FulfillmentLinesClient({ bookingId }:{ bookingId:string 
                 <th>Storage</th>
                 <th>SKU</th>
                 <th>Qty</th>
-                <th>Unit (ex VAT)</th>
+                <th>Unit </th>
                 <th className="w-px"></th>
               </tr>
             </thead>
@@ -133,20 +140,16 @@ export default function FulfillmentLinesClient({ bookingId }:{ bookingId:string 
       <div className="grid grid-cols-12 gap-2 items-end">
         <div className="col-span-4">
           <label className="text-xs">Product</label>
-          <select value={add.productId} onChange={e=>setAdd(a=>({ ...a, productId:e.target.value, packageId:'', rawLabel:''}))} className="border rounded px-2 py-1 w-full">
-            <option value="">—</option>
-            {products.map(p=>(
-              <option key={p.id} value={p.id}>{p.name} ({p.sku}) {p.defaultPrice!=null?`– ${p.defaultPrice}`:''}</option>
-            ))}
+          <select value={add.productId} onChange={e=>setAdd(a=>({...a, productId:e.target.value, packageId:''}))} className="border rounded px-2 py-1 w-full">
+            <option value="">— Product —</option>
+            {products.map(p=> <option key={p.id} value={p.id}>{p.name} ({p.sku})</option> )}
           </select>
         </div>
         <div className="col-span-4">
           <label className="text-xs">Package</label>
-          <select value={add.packageId} onChange={e=>setAdd(a=>({ ...a, packageId:e.target.value, productId:'', rawLabel:''}))} className="border rounded px-2 py-1 w-full">
-            <option value="">—</option>
-            {packages.map(pk=>(
-              <option key={pk.id} value={pk.id}>{pk.name} {pk.defaultPrice!=null?`– ${pk.defaultPrice}`:''}</option>
-            ))}
+          <select value={add.packageId} onChange={e=>setAdd(a=>({...a, packageId:e.target.value, productId:''}))} className="border rounded px-2 py-1 w-full">
+            <option value="">— Package —</option>
+            {packages.map(p=> <option key={p.id} value={p.id}>{p.name} ({p.sku})</option> )}
           </select>
         </div>
         <div className="col-span-3">
@@ -164,7 +167,7 @@ export default function FulfillmentLinesClient({ bookingId }:{ bookingId:string 
 
       {/* Footer total */}
       <div className="flex justify-end text-sm text-gray-700">
-        <div>Days billed: <span className="font-medium">{days}</span> • Total (ex VAT): <span className="font-semibold">{total}</span></div>
+        <div>Days billed: <span className="font-medium">{days}</span> • Total : <span className="font-semibold">{total}</span></div>
       </div>
     </section>
   );

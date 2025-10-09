@@ -2,92 +2,121 @@ export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { rebuildAllocationsForBooking } from '@/lib/availability';
 
-function J(status: number, payload: any) { return NextResponse.json(payload, { status }); }
+const J = (s: number, p: any) => NextResponse.json(p, { status: s });
 
-export async function GET(_: NextRequest, { params }: { params: { id: string } }) {
-  return J(200, { ok: true, bookingId: params.id });
+async function maybeRebuildAllocations(bookingId: string) {
+  const b = await prisma.booking.findUnique({ where: { id: bookingId }, select: { status: true } });
+  if (b && (b.status === 'APPROVED' || b.status === 'OUT')) {
+    await rebuildAllocationsForBooking(bookingId);
+  }
 }
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   try {
-    const bookingId = params.id?.trim();
-    if (!bookingId) return J(400, { ok: false, error: 'missing-bookingId' });
-
+    const bookingId = params.id;
     const body = await req.json().catch(() => ({}));
-    const productId = (body.productId ?? '').toString().trim();
-    const packageId = (body.packageId ?? '').toString().trim();
-    const freeText  = (body.rawLabel  ?? '').toString().trim();
-    const qty = Number(body.qty ?? 1);
+    const productId: string | undefined = body.productId || undefined;
+    const packageId: string | undefined = body.packageId || undefined;
+    const freeLabel: string | undefined = (body.rawLabel || '').trim() || undefined;
+    const qty: number = Number(body.qty || 1);
 
-    if (!productId && !packageId && !freeText) return J(400, { ok:false, error:'missing-product-or-package-or-label' });
-    if (!Number.isFinite(qty) || qty < 1) return J(400, { ok:false, error:'bad-qty' });
-
-    // validate booking
-    const booking = await prisma.booking.findUnique({ where: { id: bookingId }, select: { id:true } });
-    if (!booking) return J(404, { ok:false, error:'booking-not-found' });
-
-    let data: any = { qty, isMapped: true, rawLabel: '' };
-
-    if (productId) {
-      const prod = await prisma.product.findUnique({ where: { id: productId }, select: { id:true, name:true, sku:true } });
-      if (!prod) return J(400, { ok:false, error:'product-not-found' });
-      data.product = { connect: { id: prod.id } };
-      data.rawLabel = prod.name || prod.sku || 'Item';
-    } else if (packageId) {
-      const pkg = await prisma.package.findUnique({ where: { id: packageId }, select: { id:true, name:true } });
-      if (!pkg) return J(400, { ok:false, error:'package-not-found' });
-      data.package = { connect: { id: pkg.id } };
-      data.rawLabel = pkg.name || 'Package';
-    } else {
-      data.isMapped = false;
-      data.rawLabel = freeText;
+    if (!productId && !packageId && !freeLabel) {
+      return J(400, { ok: false, error: 'missing-item', detail: 'Provide productId, packageId or rawLabel' });
+    }
+    if (!Number.isFinite(qty) || qty < 1) {
+      return J(400, { ok: false, error: 'bad-qty' });
     }
 
+    // Determine required rawLabel
+    let rawLabel = freeLabel || null;
+    if (!rawLabel && productId) {
+      const p = await prisma.product.findUnique({ where: { id: productId }, select: { name: true } });
+      rawLabel = p?.name || 'Item';
+    } else if (!rawLabel && packageId) {
+      const pk = await prisma.package.findUnique({ where: { id: packageId }, select: { name: true } });
+      rawLabel = pk?.name || 'Package';
+    }
+
+    // Create line (using nested connects is fine with your model)
     const line = await prisma.bookingLine.create({
       data: {
         booking: { connect: { id: bookingId } },
-        ...data,
+        product: productId ? { connect: { id: productId } } : undefined,
+        package: packageId ? { connect: { id: packageId } } : undefined,
+        rawLabel: rawLabel!,               // <- now guaranteed
+        qty,
+        isMapped: !!(productId || packageId),
       },
-      include: { product: true, package: true },
+      include: {
+        product: {
+          select: {
+            id: true, name: true, sku: true, type: true,
+            defaultPrice: true, studentPrice: true, dealX: true, dealPrice: true, storageUnit: true
+          }
+        },
+        package: {
+          include: {
+            items: {
+              include: {
+                product: {
+                  select: {
+                    id: true, name: true, sku: true, type: true,
+                    defaultPrice: true, studentPrice: true, dealX: true, dealPrice: true, storageUnit: true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     });
 
-    return J(200, { ok:true, line });
-  } catch (e:any) {
-    console.error('POST /bookings/[id]/lines error:', e);
-    return J(500, { ok:false, error:'server-error', detail: e?.message ?? String(e) });
+    await maybeRebuildAllocations(bookingId);
+    return J(200, { ok: true, line });
+  } catch (e: any) {
+    console.error('POST /api/bookings/[id]/lines error', e);
+    return J(500, { ok: false, error: 'server-error', detail: e?.message });
   }
 }
 
-export async function PATCH(req: NextRequest) {
-  try {
-    const body = await req.json().catch(() => ({}));
-    const lineId = (body.lineId ?? '').toString().trim();
-    const qty = Number(body.qty ?? NaN);
-    if (!lineId) return J(400, { ok:false, error:'missing-lineId' });
-    if (!Number.isFinite(qty) || qty < 1) return J(400, { ok:false, error:'bad-qty' });
 
-    const line = await prisma.bookingLine.update({
+export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+  try {
+    const bookingId = params.id;
+    const body = await req.json().catch(() => ({}));
+    const lineId: string = body.lineId;
+    const qty: number = Number(body.qty);
+
+    if (!lineId) return J(400, { ok: false, error: 'missing-lineId' });
+    if (!Number.isFinite(qty) || qty < 1) return J(400, { ok: false, error: 'bad-qty' });
+
+    const updated = await prisma.bookingLine.update({
       where: { id: lineId },
       data: { qty },
-      include: { product: true, package: true },
     });
-    return J(200, { ok:true, line });
-  } catch (e:any) {
-    console.error('PATCH /bookings/[id]/lines error:', e);
-    return J(500, { ok:false, error:'server-error', detail: e?.message ?? String(e) });
+
+    await maybeRebuildAllocations(bookingId);
+    return J(200, { ok: true, line: updated });
+  } catch (e: any) {
+    console.error('PATCH /api/bookings/[id]/lines error', e);
+    return J(500, { ok: false, error: 'server-error', detail: e?.message });
   }
 }
 
-export async function DELETE(req: NextRequest) {
+export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
   try {
+    const bookingId = params.id;
     const { searchParams } = new URL(req.url);
-    const lineId = (searchParams.get('lineId') ?? '').toString().trim();
-    if (!lineId) return J(400, { ok:false, error:'missing-lineId' });
+    const lineId = searchParams.get('lineId') || undefined;
+    if (!lineId) return J(400, { ok: false, error: 'missing-lineId' });
+
     await prisma.bookingLine.delete({ where: { id: lineId } });
-    return J(200, { ok:true });
-  } catch (e:any) {
-    console.error('DELETE /bookings/[id]/lines error:', e);
-    return J(500, { ok:false, error:'server-error', detail: e?.message ?? String(e) });
+    await maybeRebuildAllocations(bookingId);
+    return J(200, { ok: true });
+  } catch (e: any) {
+    console.error('DELETE /api/bookings/[id]/lines error', e);
+    return J(500, { ok: false, error: 'server-error', detail: e?.message });
   }
 }

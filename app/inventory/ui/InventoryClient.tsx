@@ -13,6 +13,7 @@ type Prod = {
   type: 'UNTRACKED' | 'COUNTED' | string;
   qtyOnHand: number;
   defaultPrice?: number | null;
+  studentPrice:number|null;
   storageUnit?: string | null;
   category?: Cat | null;
 };
@@ -21,6 +22,7 @@ type Pkg = {
   name: string;
   sku?: string | null;
   defaultPrice?: number | null;
+  studentPrice:number|null;
   items: { product: Prod; qty: number }[];
 };
 
@@ -176,7 +178,8 @@ function ItemsTable({
             <tr className="text-left text-gray-500 border-b">
               <th className="py-2">Name</th>
               <th>SKU</th>
-              <th>Price (ex VAT)</th>
+              <th>Normal</th>
+              <th>Student</th>
               <th>Stock</th>
               <th>Storage</th>
               <th className="w-px"></th>
@@ -188,6 +191,7 @@ function ItemsTable({
                 <td className="py-2">{p.name}</td>
                 <td>{p.sku}</td>
                 <td>{p.defaultPrice ?? '—'}</td>
+                <td>{p.studentPrice ?? '—'}</td>
                 <td>{p.type === 'COUNTED' ? p.qtyOnHand : 'Not tracked'}</td>
                 <td>{p.storageUnit || '—'}</td>
                 <td className="text-right">
@@ -231,7 +235,8 @@ function EditProductModal({
   const [name, setName] = useState(product.name);
   const [sku, setSku] = useState(product.sku);
   const [type, setType] = useState<'UNTRACKED' | 'COUNTED'>(product.type as any);
-  const [price, setPrice] = useState<number | ''>(product.defaultPrice ?? '');
+  const [normprice, setNormPrice] = useState<number | ''>(product.defaultPrice ?? '');
+  const [studentprice, setStudentPrice] = useState<number | ''>(product.studentPrice ?? '');
   const [qty, setQty] = useState<number | ''>(product.qtyOnHand ?? (type === 'COUNTED' ? 0 : ''));
   const [categoryId, setCategoryId] = useState(product.category?.id || '');
   const [storageUnit, setStorageUnit] = useState<string>(product.storageUnit || '');
@@ -247,7 +252,8 @@ function EditProductModal({
         sku,
         type,
         categoryId,
-        priceExVat: price === '' ? null : Number(price),
+        priceExVat: normprice === '' ? null : Number(normprice),
+        studentPrice: studentprice === '' ? null : Number(studentprice),
         qtyOnHand: type === 'COUNTED' ? (qty === '' ? 0 : Number(qty)) : 0,
         storageUnit: storageUnit || null,
       }),
@@ -295,10 +301,21 @@ function EditProductModal({
           </div>
 
           <div>
-            <label className="text-xs">Price (ex VAT)</label>
+            <label className="text-xs">Normal price</label>
             <input
-              value={price}
-              onChange={(e) => setPrice(e.target.value === '' ? '' : Number(e.target.value))}
+              value={normprice}
+              onChange={(e) => setNormPrice(e.target.value === '' ? '' : Number(e.target.value))}
+              type="number"
+              min="0"
+              className="border rounded px-2 py-1 w-full"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs">Student price</label>
+            <input
+              value={studentprice}
+              onChange={(e) => setStudentPrice(e.target.value === '' ? '' : Number(e.target.value))}
               type="number"
               min="0"
               className="border rounded px-2 py-1 w-full"
@@ -369,7 +386,8 @@ function AddProductButton({ categories, onDone }: { categories: Cat[]; onDone: (
       sku: String(fd.get('sku') || '').trim(),
       type,
       categoryId: String(fd.get('categoryId') || ''),
-      priceExVat: Number(fd.get('priceExVat') || '') || null,
+      normPrice: Number(fd.get('normPrice') || '') || null,
+      studentPrice: Number(fd.get('studentPrice') || '') || null,
       storageUnit: String(fd.get('storageUnit') || '') || null,
     };
     if (type === 'COUNTED') payload.qtyOnHand = Number(fd.get('qtyOnHand') || '0') || 0;
@@ -423,11 +441,16 @@ function AddProductButton({ categories, onDone }: { categories: Cat[]; onDone: (
               </div>
 
               <div>
-                <label className="text-xs">Price (ex VAT)</label>
-                <input name="priceExVat" type="number" min="0" className="border rounded px-2 py-1 w-full" />
+                <label className="text-xs">Normal Price</label>
+                <input name="normPrice" type="number" min="0" className="border rounded px-2 py-1 w-full" />
               </div>
 
               <div>
+                <label className="text-xs">Student Price</label>
+                <input name="studentPrice" type="number" min="0" className="border rounded px-2 py-1 w-full" />
+              </div>
+
+              <div> 
                 <label className="text-xs">Category</label>
                 <select name="categoryId" className="border rounded px-2 py-1 w-full">
                   <option value="">—</option>
@@ -494,7 +517,8 @@ function PackagesTable({
             <tr className="text-left text-gray-500 border-b">
               <th className="py-2">Name</th>
               <th>SKU</th>
-              <th>Price (ex VAT)</th>
+              <th>Normal</th>
+              <th>Student</th>
               <th>Items</th>
               <th className="w-px"></th>
             </tr>
@@ -505,6 +529,7 @@ function PackagesTable({
                 <td className="py-2">{pk.name}</td>
                 <td>{pk.sku || '—'}</td>
                 <td>{pk.defaultPrice ?? '—'}</td>
+                <td>{pk.studentPrice ?? '—'}</td>
                 <td>
                   <ul className="list-disc ml-5">
                     {pk.items.map((it, idx) => (
@@ -608,7 +633,7 @@ function EditPackageModal({ pkg, products, onClose }: { pkg: Pkg; products: Prod
               <input value={sku} onChange={(e) => setSku(e.target.value)} className="border rounded px-2 py-1 w-full" />
             </div>
             <div>
-              <label className="text-xs">Price (ex VAT)</label>
+              <label className="text-xs">Price </label>
               <input
                 value={price}
                 onChange={(e) => setPrice(e.target.value === '' ? '' : Number(e.target.value))}
@@ -747,7 +772,7 @@ function AddPackageButton({ products, onDone }: { products: Prod[]; onDone: () =
                   <input name="sku" className="border rounded px-2 py-1 w-full" />
                 </div>
                 <div>
-                  <label className="text-xs">Price (ex VAT)</label>
+                  <label className="text-xs">Price </label>
                   <input name="priceExVat" type="number" min="0" className="border rounded px-2 py-1 w-full" />
                 </div>
               </div>

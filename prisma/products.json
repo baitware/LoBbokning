@@ -1,0 +1,1236 @@
+{
+  "ljud": {
+    "description": "Vi har högkvalitativa ljudsystem till uthyrning med högtalare från amerikanska JBL som drivs av svenskutvecklade Lab.gruppen-slutsteg med effekter mellan 2400W upp till 19kW.",
+    "products": [
+      {
+        "id": 1,
+        "description": "Innehåller ett 2400W slutsteg från Lab.gruppen tillsammans med två stycken 15\" JBL PRX415-högtalare. Inbyggd mixer med tre mikrofoningångar <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"http://sv.wikipedia.org/wiki/XLR-kontakt\">(XLR)</a> samt tre linjeingångar <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"http://sv.wikipedia.org/wiki/RCA-kontakt\">(RCA)</a>. Lämplig för mindre fester, exempelvis sittningar och små dansgolv. Det ingår även två högtalarstativ för att få spridning av ljudet i hela lokalen. Varje högtalare är 65 cm x 43 cm x 46 cm, så en medelstor bil kan vara bra att ha om det ska fraktas en bit.",
+        "short": "Högtalarpaket med slutsteg 2400W",
+        "name": "Lob-kit",
+        "url": "lob-kit",
+        "image": "/images/item_001_big.jpg",
+        "prices": {
+          "student": 500,
+          "normal": 650
+        },
+        "unit": "dygn",
+        "related": [
+          32,
+          23,
+          33
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 65,
+        "description": "Innehåller ett 2400W slutsteg från Lab.gruppen tillsammans med fyra stycken 15\" JBL PRX415-högtalare. Inbyggd mixer med tre mikrofoningångar <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"http://sv.wikipedia.org/wiki/XLR-kontakt\">(XLR)</a> samt tre linjeingångar <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"http://sv.wikipedia.org/wiki/RCA-kontakt\">(RCA)</a>. Lämplig för mindre fester, exempelvis sittningar och små dansgolv. Det ingår även fyra högtalarstativ för att få spridning av ljudet i hela lokalen. Varje högtalare är 65 cm x 43 cm x 46 cm, så en medelstor bil kan vara bra att ha om det ska fraktas en bit.",
+        "short": "Slutsteg 2400W med fyra högtalare",
+        "name": "LoB-kit plus",
+        "url": "lob-kit-plus",
+        "image": "/images/item_065_big.jpg",
+        "prices": {
+          "student": 850,
+          "normal": 1105
+        },
+        "unit": "dygn",
+        "related": [
+          23,
+          33,
+          38
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 2,
+        "description": "Innehåller ett 10kW slutsteg från Lab.gruppen tillsammans med två stycken 12\" JBL SRX712-toppar samt två stycken 18\" JBL SRX718-basar. En linjeingång <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"http://sv.wikipedia.org/wiki/XLR-kontakt\" style=\"color:#0a66c2\">(XLR)</a> för inkoppling av dator eller DJ-bord, om fler ingångar behövs rekommenderas ett <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://ljudobildgruppen.se/utrustning/4-kanals-mixerbord-behringer-xenyx\" style=\"color:#0a66c2\">Behringer Xenyx</a>. Lämplig för medelstora dansgolv och fester med hög volym och djup bas. Stativ till topparna medföljer. OBS! Varje bas är 51 cm x 60 cm x 75 cm, så en kombi kan vara bra att ha om det ska fraktas en bit.",
+        "short": "Ljudanläggning på 10kW",
+        "name": "PALI-front",
+        "url": "pali-front",
+        "image": "/images/item_002_big.jpg",
+        "prices": {
+          "student": 900,
+          "normal": 1170
+        },
+        "unit": "dygn",
+        "related": [
+          18,
+          22,
+          24
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 13,
+        "description": "16-kanals mixerbord med inbyggt slutsteg tillsammans med två stycken 15\" JBL PRX415-högtalare, två stycken Shure SM58 sångmikrofoner, två stycken Shure SM57 instrumentmikrofoner, två lineboxar samt högtalar- och mikrofonstativ. Dubbla effektprocessorer gör det möjligt att välja mellan 100 effekter.",
+        "short": "Trubadur-kit för den lilla scenen",
+        "name": "Trubadur-kit",
+        "url": "trubadur-kit",
+        "image": "/images/item_013_big.jpg",
+        "prices": {
+          "student": 900,
+          "normal": 1170
+        },
+        "unit": "dygn",
+        "related": [
+          33,
+          22,
+          19
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 28,
+        "description": "Aktiv 12\" JBL IRX 12-högtalare. <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"http://sv.wikipedia.org/wiki/XLR-kontakt\">XLR</a>- och <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"http://sv.wikipedia.org/wiki/Teleplugg\">teleingång</a>. Passar bra som monitor under mindre framträdanden.",
+        "short": "Aktiv högtalare med stort ljud",
+        "name": "JBL IRX112BT",
+        "url": "JBL-IRX-112BT-aktiv-hogtalare",
+        "image": "/images/item_028_biig.png",
+        "prices": {
+          "student": 150,
+          "normal": 195
+        },
+        "unit": "dygn",
+        "related": [
+          18,
+          32,
+          55
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 88,
+        "description": "Portabel högtalare med batteritid upp till 40 timmar på medelvolym och 5 timmar på maxvolym. Går att ansluta med bluetooth samt har XLR- och teleingång. Passar bra både utomhus som inomhus.",
+        "short": "Portabel högtalare med stort ljud",
+        "name": "Soundboks Bluetooth högtalare",
+        "url": "soundboks-bluetooth-hogtalare",
+        "image": "/images/item_088_big.png",
+        "prices": {
+          "student": 250,
+          "normal": 325
+        },
+        "unit": "dygn",
+        "related": [
+          89,
+          32,
+          55
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 89,
+        "description": "Två stycken portabla högtalare med batteritid upp till 40 timmar på medelvolym och 5 timmar på maxvolym. Går att ansluta med bluetooth samt har tele- och XLR-ingång.",
+        "short": "Utomhus-kit med två trådlösa högtalare",
+        "name": "Utomhus-kit",
+        "url": "utomhus-kit",
+        "image": "/images/item_089_big.png",
+        "prices": {
+          "student": 500,
+          "normal": 650
+        },
+        "unit": "dygn",
+        "related": [
+          88,
+          32,
+          55
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 48,
+        "description": "Tre separata slutsteg från Lab.gruppen på totalt 19kW. Kommer med två 2x15\" JBL-toppar samt två 2x18\" JBL-basar. En linjeingång <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"http://sv.wikipedia.org/wiki/XLR-kontakt\" style=\"color:#0a66c2\">(XLR)</a> för inkoppling av dator eller DJ-bord, om fler ingångar behövs rekommenderas ett <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://ljudobildgruppen.se/utrustning/4-kanals-mixerbord-behringer-xenyx\" style=\"color:#0a66c2\">Behringer Xenyx</a>. Lämplig för stora dansgolv och konserter. Observera att skåpbil alternativt släp krävs för att hämta utrustningen om det är utanför Chalmers campus.",
+        "short": "Ljudsystem med stora muskler",
+        "name": "Halv-PAST",
+        "url": "halv-past",
+        "image": "/images/item_048_big.jpg",
+        "prices": {
+          "student": 1200,
+          "normal": 1560
+        },
+        "unit": "dygn",
+        "related": [
+          18,
+          34,
+          58
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 49,
+        "description": "Samma utrustning som Halv-PAST men med fyra 2x15\" JBL-toppar och fyra 2x18\" JBL-basar. Kräver 16A trefas-anslutning. Observera att skåpbil alternativt släp krävs för att hämta utrustningen om det är utanför Chalmers campus.",
+        "short": "Extremt ljudsystem",
+        "name": "Hel-PAST",
+        "url": "hel-past",
+        "image": "/images/item_049_big.jpg",
+        "prices": {
+          "student": 2000,
+          "normal": 2600
+        },
+        "unit": "dygn",
+        "related": [
+          18,
+          61,
+          58
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 51,
+        "description": "Komplett PA för mindre konserter och uppträdanden. Samma utrustning som PALI-front. 16-kanaligt digitalt mixerbord Allen & Heath Qu-16, multikabel 20m, två stycken 12\" JBL SRX712-monitorer med tillhörande slutsteg, sex mikrofoner Shure SM57/58 samt 4 lineboxar och 6 mikrofonstativ.",
+        "short": "Komplett ljudsystem för mindre konserter och uppträdanden",
+        "name": "PALI konsertkit",
+        "url": "pali-konsertkit",
+        "image": "/images/item_051_big.jpg",
+        "prices": {
+          "student": 2100,
+          "normal": 2730
+        },
+        "unit": "dygn",
+        "related": [
+          22,
+          25,
+          58
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 50,
+        "description": "Komplett PA för konserter. Samma utrustning som Hel-PAST. 24-kanaligt digitalt mixerbord Allen & Heath Qu-24, multikabel 20m, fyra stycken 12\" JBL SRX712-monitorer med tillhörande slutsteg, sex mikrofoner Shure SM57/58 samt lineboxar och mikrofonstativ.",
+        "short": "Komplett ljudsystem för konserter och uppträdanden.",
+        "name": "PAST konsertkit",
+        "url": "past-konsertkit",
+        "image": "/images/item_050_big.jpg",
+        "prices": {
+          "student": 3100,
+          "normal": 4030
+        },
+        "unit": "dygn",
+        "related": [
+          22,
+          25,
+          58
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 46,
+        "description": "PA för tal eller mingelmusik i större lokaler. Sex stycken Bose 802 högtalare med tillhörande slutsteg, mixer samt stativ.",
+        "short": "Ultimata ljudsystemet för minglet",
+        "name": "Bose-kit",
+        "url": "bose-kit",
+        "image": "/images/item_046_big.jpg",
+        "prices": {
+          "student": 1000,
+          "normal": 1300
+        },
+        "unit": "dygn",
+        "related": [
+          33,
+          18,
+          38
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 23,
+        "description": "Mikrofon för tal och sittningar. Med av- och påknapp.",
+        "short": "Mikrofon för tal och sittningar.",
+        "name": "Mikrofon, Behringer med knapp",
+        "url": "mikrofon-behringer-med-knapp",
+        "image": "/images/item_023_big.jpg",
+        "prices": {
+          "student": 50,
+          "normal": 65
+        },
+        "unit": "dygn",
+        "related": [
+          12,
+          37,
+          6
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 25,
+        "description": "Välkänd instrumentmikrofon.",
+        "short": "Välkänd instrumentmikrofon.",
+        "name": "Shure SM57",
+        "url": "shure-sm57",
+        "image": "/images/item_025_big.jpg",
+        "prices": {
+          "student": 60,
+          "normal": 78
+        },
+        "unit": "dygn",
+        "related": [
+          18,
+          35,
+          24
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 24,
+        "description": "Välkänd sångmikrofon.",
+        "short": "Välkänd sångmikrofon.",
+        "name": "Shure SM58",
+        "url": "shure-sm58",
+        "image": "/images/item_024_big.jpg",
+        "prices": {
+          "student": 60,
+          "normal": 78
+        },
+        "unit": "dygn",
+        "related": [
+          22,
+          25,
+          35
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 33,
+        "description": "Trådlöst system från Shure. Innehåller sändare och mottagare. Till både sång och tal.",
+        "short": "Trådlös mikrofon.",
+        "name": "Trådlös mikrofon Shure SM58",
+        "url": "tradlos-mikrofon-shure-sm58",
+        "image": "/images/item_033_big.jpg",
+        "prices": {
+          "student": 200,
+          "normal": 260
+        },
+        "unit": "dygn",
+        "related": [
+          35,
+          63,
+          46
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 38,
+        "description": "Trådlöst myggsystem från Shure. Innehåller sändare och mottagare. Till både sång och tal.",
+        "short": "Trådlös mygga.",
+        "name": "Trådlös mygga Shure PGA31",
+        "url": "tradlos-mygga-shure-pga31",
+        "image": "/images/item_038_big.jpg",
+        "prices": {
+          "student": 250,
+          "normal": 310
+        },
+        "unit": "dygn",
+        "related": [
+          22,
+          18,
+          46
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 19,
+        "description": "En baskagge-mikrofon, fyra pukmikrofoner och två överhängsmikrofoner.",
+        "short": "Mikrofonpaket för trummor.",
+        "name": "Mikrofonset trummor, T-bone",
+        "url": "mikrofonset-trummor-t-bone",
+        "image": "/images/item_019_big.jpg",
+        "prices": {
+          "student": 200,
+          "normal": 260
+        },
+        "unit": "dygn",
+        "related": [
+          25,
+          22,
+          63
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 22,
+        "description": "Behringer enkanals linebox.",
+        "short": "Enkanals linebox",
+        "name": "Linebox",
+        "url": "linebox",
+        "image": "/images/item_022_big.jpg",
+        "prices": {
+          "student": 50,
+          "normal": 65
+        },
+        "unit": "dygn",
+        "related": [
+          18,
+          23,
+          2
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 18,
+        "description": "Liten mixer med fyra monokanaler samt fyra stereokanaler.",
+        "short": "Liten mixer",
+        "name": "Litet mixerbord Behringer Xenyx",
+        "url": "litet-mixerbord-behringer-xenyx",
+        "image": "/images/item_018_big.jpg",
+        "prices": {
+          "student": 100,
+          "normal": 130
+        },
+        "unit": "dygn",
+        "related": [
+          24,
+          22,
+          23
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 63,
+        "description": "16-kanals mixerbord med 16 in-kanaler och 12 ut-kanaler.",
+        "short": "Mixerbord med 16 kanaler",
+        "name": "16-kanals mixerbord Allen & Heath Qu-16",
+        "url": "16-kanals-mixerbord-allen-&-heath-qu-16",
+        "image": "/images/item_063_big.jpg",
+        "prices": {
+          "student": 800,
+          "normal": 1040
+        },
+        "unit": "dygn",
+        "related": [
+          19,
+          22,
+          25
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 59,
+        "description": "24-kanals mixerbord med 24 in-kanaler och 12 ut-kanaler.",
+        "short": "Mixerbord med 24 kanaler",
+        "name": "24-kanals mixerbord Allen & Heath Qu-24",
+        "url": "24-kanals-mixerbord-allen-&-heath-qu-24",
+        "image": "/images/item_059_big.jpg",
+        "prices": {
+          "student": 1000,
+          "normal": 1300
+        },
+        "unit": "dygn",
+        "related": [
+          19,
+          24,
+          25
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 64,
+        "description": "32-kanals mixerbord med 32 in-kanaler och 12 ut-kanaler.",
+        "short": "Mixerbord med 32 kanaler",
+        "name": "32-kanals mixerbord Allen & Heath Qu-32",
+        "url": "32-kanals-mixerbord-allen-&-heath-qu-32",
+        "image": "/images/item_064_big.png",
+        "prices": {
+          "student": 1300,
+          "normal": 1690
+        },
+        "unit": "dygn",
+        "related": [
+          33,
+          24,
+          25
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 44,
+        "description": "Lös 12\" passiv JBL SRX712-högtalare som kan användas som monitor.",
+        "short": "Extrahögtalare",
+        "name": "JBL SRX712 passiv monitor",
+        "url": "jbl-srx712-passiv-hogtalare",
+        "image": "/images/item_044_big.jpg",
+        "prices": {
+          "student": 200,
+          "normal": 260
+        },
+        "unit": "dygn",
+        "related": [
+          32,
+          54,
+          51
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 45,
+        "description": "Lös 15\" JBL PRX415-högtalare för utökning av något av våra LoB-kit. Måtten på högtalaren är 65 cm x 43 cm x 46 cm.",
+        "short": "Extrahögtalare",
+        "name": "JBL PRX415M passiv högtalare",
+        "url": "jbl-prx415m-passiv-hogtalare",
+        "image": "/images/item_045_big.jpg",
+        "prices": {
+          "student": 150,
+          "normal": 195
+        },
+        "unit": "dygn",
+        "related": [
+          32,
+          51,
+          50
+        ],
+        "xForPrice": null
+      }
+    ]
+  },
+  "ljus": {
+    "description": "Oavsett om du ska ha mysbelysning eller tokfest med stroboskop och rök har vi det. Kolla in vårt utbud av ljus!",
+    "products": [
+      {
+        "id": 12,
+        "description": "Strålkastare som kan monteras på stativ och med färgfilter för att skapa miljöbelysning i lokaler. Denna funkar bra med tillbehören ljusstativ eller golvstativ.",
+        "short": "Strålkastare",
+        "name": "PAR 56, 300 W",
+        "url": "par-56-300-w",
+        "image": "/images/item_012_big.jpg",
+        "prices": {
+          "student": 25,
+          "normal": 32
+        },
+        "unit": "dygn",
+        "related": [
+          3,
+          30,
+          54
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 37,
+        "description": "LED-strålkastare med RGB-färginställningar för att skapa miljöbelysning i lokaler.",
+        "short": "LED-strålkastare med färg",
+        "name": "American DJ 5P HEX",
+        "url": "american-dj-5p-hex",
+        "image": "/images/item_037_big.jpg",
+        "prices": {
+          "student": 60,
+          "normal": 78
+        },
+        "unit": "dygn",
+        "related": [
+          10,
+          4,
+          54
+        ],
+        "xForPrice": {
+          "x": 4,
+          "prices": {
+            "student": 200,
+            "normal": 260
+          }
+        }
+      },
+      {
+        "id": 6,
+        "description": "LED-ljuseffekt med snurrande barrel som sprider ljuskägglor i takt till musik. Funkar bra med ljusstativ.",
+        "short": "LED-ljuseffekt med färg",
+        "name": "American DJ Inno Roll LED",
+        "url": "american-dj-inno-roll-led",
+        "image": "/images/item_006_big.jpg",
+        "prices": {
+          "student": 200,
+          "normal": 260
+        },
+        "unit": "dygn",
+        "related": [
+          3,
+          11,
+          10
+        ],
+        "xForPrice": {
+          "x": 2,
+          "prices": {
+            "student": 350,
+            "normal": 455
+          }
+        }
+      },
+      {
+        "id": 87,
+        "description": "LED-ljuseffekt med snurrande barrel som sprider ljuskägglor i takt till musik. Funkar bra med ljusstativ.",
+        "short": "LED-ljuseffekt med färg",
+        "name": "Eliminator Vortex LED",
+        "url": "eliminator_vortex_led",
+        "image": "/images/item_087_big.jpg",
+        "prices": {
+          "student": 150,
+          "normal": 200
+        },
+        "unit": "dygn",
+        "related": [
+          6,
+          11,
+          10
+        ],
+        "xForPrice": {
+          "x": 2,
+          "prices": {
+            "student": 230,
+            "normal": 320
+          }
+        }
+      },
+      {
+        "id": 29,
+        "description": "LED-bar för miljöbelysning av väggar eller tak. RGB-färger. Varje lampa är 108cm x 8cm x 11cm. Ett paket med fyra (eller färre) Ultra Bar UBL12H är 43cm x 29cm x 126 cm.",
+        "short": "LED-bar med färg",
+        "name": "American DJ Ultra Bar UBL12H",
+        "url": "american-dj-ultrabar",
+        "image": "/images/item_029_big.jpg",
+        "prices": {
+          "student": 150,
+          "normal": 195
+        },
+        "unit": "dygn",
+        "related": [
+          37,
+          55,
+          54
+        ],
+        "xForPrice": {
+          "x": 4,
+          "prices": {
+            "student": 500,
+            "normal": 650
+          }
+        }
+      },
+      {
+        "id": 10,
+        "description": "LED-effekt som liknar laserstrålar i rök. Funkar bra med ljusstativ.",
+        "short": "Laserlik LED-effekt",
+        "name": "American DJ Quad Phase",
+        "url": "american-dj-quad-phase",
+        "image": "/images/item_010_big.jpg",
+        "prices": {
+          "student": 150,
+          "normal": 195
+        },
+        "unit": "dygn",
+        "related": [
+          11,
+          60,
+          62
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 11,
+        "description": "Strobe med styrning för blinkande på dansgolv. Passar bra med ljusstativ.",
+        "short": "Strobe med styrning",
+        "name": "1500W Strobe",
+        "url": "1500w-strobe",
+        "image": "/images/item_011_big.jpg",
+        "prices": {
+          "student": 250,
+          "normal": 325
+        },
+        "unit": "dygn",
+        "related": [
+          4,
+          6,
+          10
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 42,
+        "description": "LED-effekt som producerar rörliga ljusmönster på väggar och tak i takt till musik. Rött,grönt,blått och vitt. Fungerar mycket bra med en tunn rökdimma. Funkar bra med ljusstativ.",
+        "short": "LED-effekt med ljusmönster",
+        "name": "American DJ REVO IV",
+        "url": "american-dj-revo-iv",
+        "image": "/images/item_042_big.jpg",
+        "prices": {
+          "student": 150,
+          "normal": 195
+        },
+        "unit": "dygn",
+        "related": [
+          3,
+          27,
+          60
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 4,
+        "description": "Ultraviolett belysning för att saker ska lysa häftigt. Passar bra med ljusstativ.",
+        "short": "Ultraviolett belysning",
+        "name": "UV-panel",
+        "url": "uv-panel",
+        "image": "/images/item_004_big.jpg",
+        "prices": {
+          "student": 150,
+          "normal": 195
+        },
+        "unit": "dygn",
+        "related": [
+          11,
+          6,
+          10
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 27,
+        "description": "Spegelboll med två stycken pin-spottar och färgfilter för belysning av boll.",
+        "short": "Discokula med belysning",
+        "name": "Spegelbollskit",
+        "url": "spegelbollskit",
+        "image": "/images/item_027_big.jpg",
+        "prices": {
+          "student": 150,
+          "normal": 195
+        },
+        "unit": "dygn",
+        "related": [
+          3,
+          42,
+          60
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 8,
+        "description": "Strålkastare med mjuk ljuskägla. Används fördelaktigt för att belysa artiser eller liknande. Kommer med så kallade Barn-doors för riktning av ljuset. Funkar bra med ljusstativ.",
+        "short": "Strålkastare",
+        "name": "Selecon Fresnel 650W",
+        "url": "selecon-fresnel-650w",
+        "image": "/images/item_008_big.jpg",
+        "prices": {
+          "student": 80,
+          "normal": 104
+        },
+        "unit": "dygn",
+        "related": [
+          39,
+          3,
+          26
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 14,
+        "description": "Strålkastare för profilbelysning av t.ex. artister eller föremål. Strålkastaren har spadar för reglering av ljuskäglan. Passar bra med ljusstativ.",
+        "short": "Strålkastare för profilbelysning",
+        "name": "LED Profil",
+        "url": "led-profil",
+        "image": "/images/item_014_big.png",
+        "prices": {
+          "student": 120,
+          "normal": 156
+        },
+        "unit": "dygn",
+        "related": [
+          26,
+          39,
+          3
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 60,
+        "description": "Stor rökmaskin. Ger disig rök för ljus och atmosfär. Brandlarm gillar inte denna.",
+        "short": "Stor rökmaskin",
+        "name": "Look Unique Hazer",
+        "url": "look-unique-hazer",
+        "image": "/images/item_060_big.jpg",
+        "prices": {
+          "student": 200,
+          "normal": 260
+        },
+        "unit": "dygn",
+        "related": [
+          11,
+          6,
+          10
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 62,
+        "description": "Stor rökmaskin. Ger disig rök för ljus och atmosfär. Brandlarm gillar inte denna.",
+        "short": "Stor rökmaskin",
+        "name": "Rökmaskin ADJ Entourage",
+        "url": "adj-entourage",
+        "image": "/images/item_062_big.jpg",
+        "prices": {
+          "student": 200,
+          "normal": 260
+        },
+        "unit": "dygn",
+        "related": [
+          11,
+          6,
+          10
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 26,
+        "description": "Ljusbord med 6 kanaler för styrning av strobe och dimmer.",
+        "short": "Enkelt ljusbord med DMX",
+        "name": "6-kanals ljusbord Elation6",
+        "url": "6-kanals-ljusbord-elation6",
+        "image": "/images/item_026_big.jpg",
+        "prices": {
+          "student": 80,
+          "normal": 104
+        },
+        "unit": "dygn",
+        "related": [
+          39,
+          8,
+          9
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 39,
+        "description": "Dimmer för en 10A fas. Passar bra till Selecon Profil eller Fresnel för att justera ljusstyrkan.",
+        "short": "Dimmer",
+        "name": "1-kanals dimmer 10 A, Showtec",
+        "url": "1-kanals-dimmer",
+        "image": "/images/item_039_big.jpg",
+        "prices": {
+          "student": 80,
+          "normal": 104
+        },
+        "unit": "dygn",
+        "related": [
+          26,
+          8,
+          9
+        ],
+        "xForPrice": null
+      }
+    ]
+  },
+  "bild": {
+    "description": "Vi har mindre projektorer till film och presentation samt projektordukar till det. När det gäller kablar och adaptrar har vi det mesta!",
+    "products": [
+      {
+        "id": 20,
+        "description": "Full HD-projektor med HDMI för presentationer och filmvisning.",
+        "short": "Full HD-projektor",
+        "name": "HD-projektor",
+        "url": "hd-projektor",
+        "image": "/images/item_020_big.jpg",
+        "prices": {
+          "student": 300,
+          "normal": 390
+        },
+        "unit": "dygn",
+        "related": [
+          41
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 36,
+        "description": "Projektor med VGA-anslutning.",
+        "short": "VGA-projektor",
+        "name": "VGA-projektor",
+        "url": "vga-projektor",
+        "image": "/images/item_036_big.jpg",
+        "prices": {
+          "student": 150,
+          "normal": 195
+        },
+        "unit": "dygn",
+        "related": [
+          41
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 41,
+        "description": "Projektorduk till någon av våra projektorer.",
+        "short": "Projektorduk",
+        "name": "Projektorduk 2m",
+        "url": "projektorduk-2m",
+        "image": "/images/item_041_big.jpg",
+        "prices": {
+          "student": 75,
+          "normal": 90
+        },
+        "unit": "dygn",
+        "related": [
+          20,
+          36
+        ],
+        "xForPrice": null
+      }
+    ]
+  },
+  "paket": {
+    "description": "Vi har samlat de vanligaste uthyrningarna under paket med rekommendationer på utrustning till olika lokaler på Chalmers campus Johanneberg",
+    "products": [
+      {
+        "id": 1337,
+        "description": "<p>Litet paket för sittning i järnvägsvagnen bestående av:</p><ul><li>1x LoB-kit</li><li>4x American DJ 5P Hex-lampor</li></ul>",
+        "short": "Litet paket perfekt för järnvägsvagnen",
+        "name": "Järnvägsvagnen Small",
+        "url": "jarnvagsvagnen-small",
+        "image": "/images/item_1337_big.png",
+        "prices": {
+          "student": 700,
+          "normal": 910
+        },
+        "unit": "dygn",
+        "related": [],
+        "xForPrice": null
+      },
+      {
+        "id": 1338,
+        "description": "<p>Stort paket för sittning i järnvägsvagnen bestående av:</p><ul><li>1x LoB-kit</li><li>1x Rökmaskin ADJ Entourage (var noga med brandlarmet!)</li><li>4x American DJ Ultra Bar</li><li>1x 1500W Strobe</li><li>2x American DJ Quad Phase</li><li>2x Ljusstativ</li></ul>",
+        "short": "Stort paket perfekt för järnvägsvagnen",
+        "name": "Järnvägsvagnen Large",
+        "url": "jarnvagsvagnen-large",
+        "image": "/images/item_1338_big.png",
+        "prices": {
+          "student": 1800,
+          "normal": 2340
+        },
+        "unit": "dygn",
+        "related": [],
+        "xForPrice": null
+      },
+      {
+        "id": 1339,
+        "description": "<p>Litet paket för Kalle Glader, GD-foajén eller Härryda bestående av:</p><ul><li>1x LoB-kit</li><li>8x American DJ 5P Hex-lampor</li></ul>",
+        "short": "Litet paket för Kalle Glader, GD-foajén eller Härryda",
+        "name": "Kalle Glader / GD-foajén / Härryda Small",
+        "url": "kalle-glader-gd-harryda-small",
+        "image": "/images/item_1339_big.png",
+        "prices": {
+          "student": 900,
+          "normal": 1170
+        },
+        "unit": "dygn",
+        "related": [],
+        "xForPrice": null
+      },
+      {
+        "id": 1340,
+        "description": "<p>Stort paket för Kalle Glader eller Härryda bestående av:</p><ul><li>1x Pali-front</li><li>8x American DJ Ultra Bar</li><li>1x 1500W Strobe</li><li>2x American DJ Inno Roll LED</li><li>2x Ljusstativ</li></ul>",
+        "short": "Stort paket för Kalle Glader eller Härryda",
+        "name": "Kalle Glader / Härryda Large",
+        "url": "kalle-glader-harryda-large",
+        "image": "/images/item_1340_big.png",
+        "prices": {
+          "student": 2600,
+          "normal": 3380
+        },
+        "unit": "dygn",
+        "related": [],
+        "xForPrice": null
+      },
+      {
+        "id": 1342,
+        "description": "<p>Stort paket för GD-foajén bestående av:</p><ul><li>1x Pali-front</li><li>4x American DJ Ultra Bar</li><li>1x 1500W Strobe</li><li>2x American DJ Inno Roll LED</li><li>2x Ljusstativ</li></ul>",
+        "short": "Stort paket för GD-foajén",
+        "name": "GD-foajén Large",
+        "url": "gd-foajen-large",
+        "image": "/images/item_1342_big.png",
+        "prices": {
+          "student": 2100,
+          "normal": 2730
+        },
+        "unit": "dygn",
+        "related": [],
+        "xForPrice": null
+      }
+    ]
+  },
+  "tillbehor": {
+    "description": "Här finner du diverse tillbehör såsom stativ, kablar och såklart gaffatejp!",
+    "products": [
+      {
+        "id": 32,
+        "description": "Högtalarstativ till våra LoB-kit.",
+        "short": "Fristående stativ",
+        "name": "Högtalarstativ",
+        "url": "hogtalarstativ",
+        "image": "/images/item_032_big.jpg",
+        "prices": {
+          "student": 25,
+          "normal": 32
+        },
+        "unit": "dygn",
+        "related": [
+          1,
+          23,
+          33
+        ],
+        "xForPrice": {
+          "x": 2,
+          "prices": {
+            "student": 50,
+            "normal": 64
+          }
+        }
+      },
+      {
+        "id": 3,
+        "description": "Stativ med metall-rå för upphängning av en eller flera effekter och strålkastare. 1,5-4 m högt.",
+        "short": "Stativ med variabel höjd.",
+        "name": "Ljusstativ",
+        "url": "ljusstativ",
+        "image": "/images/item_003_big.jpg",
+        "prices": {
+          "student": 50,
+          "normal": 65
+        },
+        "unit": "dygn",
+        "related": [
+          6,
+          12,
+          11
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 35,
+        "description": "Mikrofonstativ i olika storlekar.",
+        "short": "Mikrofonstativ.",
+        "name": "Mikrofonstativ",
+        "url": "mikrofonstativ",
+        "image": "/images/item_035_big.jpg",
+        "prices": {
+          "student": 25,
+          "normal": 32.5
+        },
+        "unit": "dygn",
+        "related": [
+          25,
+          24,
+          33
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 30,
+        "description": "Golvstativ med fäste för 1-2 PAR56-lampor.",
+        "short": "Golvstativ för belysning",
+        "name": "Golvstativ",
+        "url": "golvstativ",
+        "image": "/images/item_030_big.jpg",
+        "prices": {
+          "student": 20,
+          "normal": 26
+        },
+        "unit": "dygn",
+        "related": [
+          12,
+          54,
+          55
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 34,
+        "description": "Undercentral för 16A anslutning.",
+        "short": "Undercentral för 16A anslutning.",
+        "name": "Undercentral 16A",
+        "url": "undercentral-16a",
+        "image": "/images/item_034_big.jpg",
+        "prices": {
+          "student": 75,
+          "normal": 97
+        },
+        "unit": "dygn",
+        "related": [
+          56,
+          58
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 47,
+        "description": "Undercentral för 32A anslutning.",
+        "short": "Undercentral för 32A anslutning.",
+        "name": "Undercentral 32A",
+        "url": "undercentral-32a",
+        "image": "/images/item_047_big.jpg",
+        "prices": {
+          "student": 100,
+          "normal": 130
+        },
+        "unit": "dygn",
+        "related": [
+          67
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 54,
+        "description": "Klassisk LoB-gaffa. Behöver ingen mer förklaring.",
+        "short": "Världens bästa tejp!",
+        "name": "Gaffatejp",
+        "url": "gaffatejp",
+        "image": "/images/item_054_big.jpg",
+        "prices": {
+          "student": 130,
+          "normal": 150
+        },
+        "unit": "st",
+        "related": [
+          1,
+          37,
+          66
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 66,
+        "description": "Vit LoB-gaffa. Behöver ingen mer förklaring.",
+        "short": "Världens näst bästa tejp!",
+        "name": "Vit Gaffatejp",
+        "url": "vit-gaffatejp",
+        "image": "/images/item_066_big.jpg",
+        "prices": {
+          "student": 150,
+          "normal": 180
+        },
+        "unit": "st",
+        "related": [
+          1,
+          37,
+          54
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 55,
+        "description": "Förlängningskabel i olika längder. Vid hyra av större grejer ingår kablage.",
+        "short": "Förlängningskabel i olika längder.",
+        "name": "Förlängnings-kabel",
+        "url": "forlangnings-kabel",
+        "image": "/images/item_055_big.jpg",
+        "prices": {
+          "student": 15,
+          "normal": 19
+        },
+        "unit": "dygn",
+        "related": [
+          57,
+          54
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 57,
+        "description": "Grendosa med tre uttag (ingår vid hyra av större grejer).",
+        "short": "Grendosa med tre uttag",
+        "name": "Grendosa",
+        "url": "grendosa",
+        "image": "/images/item_057_big.jpg",
+        "prices": {
+          "student": 5,
+          "normal": 6
+        },
+        "unit": "dygn",
+        "related": [
+          55
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 56,
+        "description": "Splitta 16A trefas till vanliga uttag. Finns i olika varianter.",
+        "short": "Splitta 16A trefas till vanliga uttag",
+        "name": "Trefas-split",
+        "url": "trefas-split",
+        "image": "/images/item_056_big.jpg",
+        "prices": {
+          "student": 50,
+          "normal": 65
+        },
+        "unit": "dygn",
+        "related": [
+          34,
+          58
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 58,
+        "description": "Kabel för trefas 16A. Finns i olika längder ~2m - 20m",
+        "short": "Kabel för trefas 16A. Finns i olika längder",
+        "name": "Trefas-kabel 16A",
+        "url": "trefas-kabel-16a",
+        "image": "/images/item_058_big.jpg",
+        "prices": {
+          "student": 50,
+          "normal": 65
+        },
+        "unit": "dygn",
+        "related": [
+          34,
+          56
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 67,
+        "description": "Kabel för trefas 32A. Finns i olika längder ~2m - 20m",
+        "short": "Kabel för trefas 32A. Finns i olika längder",
+        "name": "Trefas-kabel 32A",
+        "url": "trefas-kabel-32a",
+        "image": "/images/item_058_big.jpg",
+        "prices": {
+          "student": 100,
+          "normal": 130
+        },
+        "unit": "dygn",
+        "related": [
+          47
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 68,
+        "description": "Kabel för trefas 63A. Finns i olika längder ~2m - 20m",
+        "short": "Kabel för trefas 63A. Finns i olika längder",
+        "name": "Trefas-kabel 63A",
+        "url": "trefas-kabel-63a",
+        "image": "/images/item_058_big.jpg",
+        "prices": {
+          "student": 130,
+          "normal": 260
+        },
+        "unit": "dygn",
+        "related": [
+          50
+        ],
+        "xForPrice": null
+      },
+      {
+        "id": 61,
+        "description": "Mäter ljudvolymen i decibel.",
+        "short": "Mäter ljudvolymen i decibel",
+        "name": "Ljudmätare",
+        "url": "ljudmatare",
+        "image": "/images/item_061_big.jpg",
+        "prices": {
+          "student": 100,
+          "normal": 130
+        },
+        "unit": "dygn",
+        "related": [
+          48,
+          49,
+          50
+        ],
+        "xForPrice": null
+      }
+    ]
+  }
+}

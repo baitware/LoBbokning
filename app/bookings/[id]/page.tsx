@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
-import { checkBookingAvailability } from '@/lib/availability';
+import { checkBookingAvailability, rebuildAllocationsForBooking } from '@/lib/availability';
 import ConfirmButton from '@/components/ConfirmButton';
 import BookingMetaClient from './BookingMetaClient';
 import EditableLinesClient from './EditableLinesClient';
@@ -41,38 +41,28 @@ export default async function Page({
     if (issues.length > 0) {
       redirect(`/bookings/${params.id}?force=1&warn=availability`);
     }
-    await prisma.booking.update({
-      where: { id: params.id },
-      data: { status: 'APPROVED' },
-    });
-    revalidatePath('/bookings');
-    redirect('/bookings');
-  }
-
-  async function approveAnyway() {
-    'use server';
-    await prisma.booking.update({
-      where: { id: params.id },
-      data: { status: 'APPROVED' },
-    });
+    await prisma.booking.update({ where:{ id: params.id }, data:{ status:'APPROVED' } });
+    await rebuildAllocationsForBooking(params.id);
     revalidatePath('/bookings');
     redirect('/bookings');
   }
 
   async function decline() {
     'use server';
-    await prisma.booking.update({
-      where: { id: params.id },
-      data: { status: 'DECLINED' },
+    await prisma.$transaction(async (tx) => {
+      await (tx as any).allocation.deleteMany({ where: { bookingId: params.id } });
+      await tx.booking.update({ where: { id: params.id }, data: { status: 'DECLINED' } });
     });
     revalidatePath('/bookings');
     redirect('/bookings');
   }
-
   async function removeBooking() {
     'use server';
-    await prisma.bookingLine.deleteMany({ where: { bookingId: params.id } });
-    await prisma.booking.delete({ where: { id: params.id } });
+    await prisma.$transaction(async (tx) => {
+      await (tx as any).allocation.deleteMany({ where: { bookingId: params.id } });
+      await tx.bookingLine.deleteMany({ where: { bookingId: params.id } });
+      await tx.booking.delete({ where: { id: params.id } });
+    });
     revalidatePath('/bookings');
     redirect('/bookings');
   }
@@ -93,9 +83,6 @@ export default async function Page({
             >
               Approve
             </button>
-          </form>
-          <form action={approveAnyway}>
-            <button className="px-3 py-2 bg-emerald-700 text-white rounded">Approve anyway</button>
           </form>
           <form action={decline}>
             <button className="px-3 py-2 bg-red-600 text-white rounded">Decline</button>

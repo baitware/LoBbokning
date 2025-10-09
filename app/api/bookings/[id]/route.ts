@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -8,8 +9,47 @@ function jsonError(status: number, error: string, detail?: unknown) {
 }
 
 // Quick GET to verify routing from the browser or curl
-export async function GET(_: NextRequest, { params }: { params: { id: string } }) {
-  return NextResponse.json({ ok: true, bookingId: params.id });
+export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+  try {
+    const booking = await prisma.booking.findUnique({
+      where: { id: params.id },
+      include: {
+        customer: true,
+        lines: {
+          include: {
+            product: {
+              select: {
+                id: true, name: true, sku: true, type: true,
+                defaultPrice: true, studentPrice: true, dealX: true, dealPrice: true,
+                storageUnit: true
+              }
+            },
+            // ✅ include-only (no select) here
+            package: {
+              include: {
+                items: {
+                  include: {
+                    product: {
+                      select: {
+                        id: true, name: true, sku: true, type: true,
+                        defaultPrice: true, studentPrice: true, dealX: true, dealPrice: true,
+                        storageUnit: true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+
+    return NextResponse.json({ booking, products: [] });
+  } catch (e: any) {
+    console.error('GET /api/ui/bookings/[id] error', e);
+    return NextResponse.json({ error: 'server-error', detail: e?.message }, { status: 500 });
+  }
 }
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {

@@ -12,34 +12,58 @@ model Customer {
   name      String
   email     String    @unique
   phone     String?
+  isStudent Boolean   @default(false) // ← NEW
   createdAt DateTime  @default(now())
   bookings  Booking[]
 }
 
 model Category {
-  id       String    @id @default(cuid())
-  slug     String    @unique
-  name     String
-  products Product[]
+  id      String    @id @default(cuid())
+  slug    String    @unique
+  name    String
+  Product Product[]
+}
+
+model Allocation {
+  id        String   @id @default(cuid())
+  productId String
+  bookingId String
+  qty       Int
+  start     DateTime
+  end       DateTime
+
+  product Product @relation(fields: [productId], references: [id])
+  booking Booking @relation(fields: [bookingId], references: [id])
+
+  createdAt DateTime @default(now())
 }
 
 model Product {
-  id           String         @id @default(cuid())
-  sku          String         @unique
-  name         String
-  type         String // 'UNTRACKED' | 'COUNTED'
+  id         String    @id @default(cuid())
+  sku        String    @unique
+  name       String
+  type       String
+  active     Boolean   @default(true)
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id])
+
   defaultPrice Int?
-  vatRate      Int?
-  active       Boolean        @default(true)
-  qtyOnHand    Int            @default(0)
-  location     String?
-  storageUnit  String? // NEW: 'Verkstan' | 'Uthyrningen' | 'Lilla' | 'Buren'
-  lines        BookingLine[]
-  aliases      ProductAlias[]
+  studentPrice Int?
+  unit         String? @default("dygn")
+  dealX        Int?
+  dealPrice    Int?
+
+  qtyOnHand   Int?
+  storageUnit String?
+
   packageItems PackageItem[]
-  categoryId   String?
-  category     Category?      @relation(fields: [categoryId], references: [id])
+  allocations  Allocation[] // ← NEW
+
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  ProductAlias ProductAlias[]
   Serial       Serial[]
+  BookingLine  BookingLine[]
 }
 
 model ProductAlias {
@@ -50,13 +74,23 @@ model ProductAlias {
 }
 
 model Package {
-  id           String        @id @default(cuid())
-  sku          String?       @unique
-  name         String
-  defaultPrice Int?
-  active       Boolean       @default(true)
-  items        PackageItem[]
-  lines        BookingLine[]
+  id     String  @id @default(cuid())
+  sku    String  @unique
+  name   String
+  active Boolean @default(true)
+
+  // pricing
+  defaultPrice Int? // normal public package price
+  studentPrice Int? // student price for package
+  unit         String? @default("dygn")
+  dealX        Int?
+  dealPrice    Int?
+
+  items PackageItem[]
+
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  BookingLine BookingLine[]
 }
 
 model PackageItem {
@@ -66,8 +100,6 @@ model PackageItem {
   qty       Int     @default(1)
   package   Package @relation(fields: [packageId], references: [id])
   product   Product @relation(fields: [productId], references: [id])
-
-  @@unique([packageId, productId])
 }
 
 model Serial {
@@ -80,22 +112,24 @@ model Serial {
 }
 
 model Booking {
-  id            String        @id @default(cuid())
-  status        String        @default("PENDING") // 'PENDING' | 'APPROVED' | 'PICKED' | 'OUT' | 'RETURNED' | 'CLOSED' | 'DECLINED'
+  id            String    @id @default(cuid())
+  status        String
   source        String?
-  externalRef   String?       @unique
-  customerId    String
-  customer      Customer      @relation(fields: [customerId], references: [id])
   title         String?
   pickupAt      DateTime?
   returnAt      DateTime?
-  prepBufferMin Int           @default(0)
-  postBufferMin Int           @default(0)
   notesCustomer String?
-  notesInternal String?
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
-  lines         BookingLine[]
+  prepBufferMin Int?      @default(0)
+  postBufferMin Int?      @default(0)
+
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id])
+
+  lines       BookingLine[]
+  allocations Allocation[] // ← NEW
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model BookingLine {
