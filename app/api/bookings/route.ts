@@ -11,6 +11,23 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok:false, error:'missing-fields' }, { status: 400 });
   }
 
+  // Validate dates
+  const pickup = new Date(pickupAt);
+  const returnD = new Date(returnAt);
+  
+  // Check for Sunday
+  if (pickup.getDay() === 0) {
+    return NextResponse.json({ ok: false, error: 'pickup-on-sunday' }, { status: 400 });
+  }
+  if (returnD.getDay() === 0) {
+    return NextResponse.json({ ok: false, error: 'return-on-sunday' }, { status: 400 });
+  }
+  
+  // Check return is after pickup
+  if (returnD <= pickup) {
+    return NextResponse.json({ ok: false, error: 'return-before-pickup' }, { status: 400 });
+  }
+
   const customer = await prisma.customer.upsert({
     where: { email: customerEmail },
     update: { name: customerName ?? undefined, phone: customerPhone ?? undefined },
@@ -23,8 +40,8 @@ export async function POST(req: NextRequest) {
       source: 'manual',
       title: title || null,
       customerId: customer.id,
-      pickupAt: new Date(pickupAt),
-      returnAt: new Date(returnAt),
+      pickupAt: pickup,
+      returnAt: returnD,
       notesCustomer: notesCustomer || null,
     }
   });

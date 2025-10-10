@@ -20,7 +20,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
             product: {
               select: {
                 id: true, name: true, sku: true, type: true,
-                defaultPrice: true, studentPrice: true, dealX: true, dealPrice: true,
+                defaultPrice: true, studentPrice: true, dealX: true, dealPrice: true, studentDealPrice: true,
                 storageUnit: true
               }
             },
@@ -32,7 +32,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
                     product: {
                       select: {
                         id: true, name: true, sku: true, type: true,
-                        defaultPrice: true, studentPrice: true, dealX: true, dealPrice: true,
+                        defaultPrice: true, studentPrice: true, dealX: true, dealPrice: true, studentDealPrice: true,
                         storageUnit: true
                       }
                     }

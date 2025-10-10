@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { ProductType } from '@prisma/client';
 import ConfirmButton from '@/components/ConfirmButton';
 
 
@@ -10,8 +11,8 @@ type Prod = {
   id: string;
   name: string;
   sku: string;
-  type: 'UNTRACKED' | 'COUNTED' | string;
-  qtyOnHand: number;
+  type: ProductType;
+  qtyOnHand: number | null;
   defaultPrice?: number | null;
   studentPrice:number|null;
   storageUnit?: string | null;
@@ -234,7 +235,7 @@ function EditProductModal({
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState(product.name);
   const [sku, setSku] = useState(product.sku);
-  const [type, setType] = useState<'UNTRACKED' | 'COUNTED'>(product.type as any);
+  const [type, setType] = useState<ProductType>(product.type);
   const [normprice, setNormPrice] = useState<number | ''>(product.defaultPrice ?? '');
   const [studentprice, setStudentPrice] = useState<number | ''>(product.studentPrice ?? '');
   const [qty, setQty] = useState<number | ''>(product.qtyOnHand ?? (type === 'COUNTED' ? 0 : ''));
@@ -294,9 +295,9 @@ function EditProductModal({
 
           <div>
             <label className="text-xs">Type</label>
-            <select value={type} onChange={(e) => setType(e.target.value as any)} className="border rounded px-2 py-1 w-full">
-              <option value="UNTRACKED">UNTRACKED</option>
-              <option value="COUNTED">COUNTED</option>
+            <select value={type} onChange={(e) => setType(e.target.value as ProductType)} className="border rounded px-2 py-1 w-full">
+              <option value={ProductType.UNTRACKED}>UNTRACKED</option>
+              <option value={ProductType.COUNTED}>COUNTED</option>
             </select>
           </div>
 
@@ -376,7 +377,7 @@ function EditProductModal({
 function AddProductButton({ categories, onDone }: { categories: Cat[]; onDone: () => void }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [type, setType] = useState<'UNTRACKED' | 'COUNTED'>('UNTRACKED');
+  const [type, setType] = useState<ProductType>(ProductType.UNTRACKED);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -434,9 +435,9 @@ function AddProductButton({ categories, onDone }: { categories: Cat[]; onDone: (
 
               <div>
                 <label className="text-xs">Type</label>
-                <select value={type} onChange={(e) => setType(e.target.value as any)} className="border rounded px-2 py-1 w-full">
-                  <option value="UNTRACKED">UNTRACKED</option>
-                  <option value="COUNTED">COUNTED</option>
+                <select value={type} onChange={(e) => setType(e.target.value as ProductType)} className="border rounded px-2 py-1 w-full">
+                  <option value={ProductType.UNTRACKED}>UNTRACKED</option>
+                  <option value={ProductType.COUNTED}>COUNTED</option>
                 </select>
               </div>
 

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toDate } from '@/lib/date';
+import DateRangePicker from '@/components/DateRangePicker';
 
 export default function BookingMetaClient({
   bookingId,
@@ -11,13 +12,17 @@ export default function BookingMetaClient({
   returnAt,
   notesCustomer,
   title,
+  paymentMethod,
+  depositAmount,
 }:{
   bookingId: string;
-  customer?: { name?:string|null; email?:string|null; phone?:string|null } | null;
+  customer?: { name?:string|null; email?:string|null; phone?:string|null; isStudent?: boolean } | null;
   pickupAt: string;
   returnAt: string;
   notesCustomer?: string | null;
   title?: string | null;
+  paymentMethod?: 'CARD' | 'INVOICE' | null;
+  depositAmount?: number | null;
 }) {
   const r = useRouter();
   const [busy, setBusy] = useState(false);
@@ -38,10 +43,11 @@ export default function BookingMetaClient({
     customerName: customer?.name||'',
     customerEmail: customer?.email||'',
     customerPhone: customer?.phone||'',
-    isStudent: !!(customer as any)?.isStudent,  // ← NEW
+    isStudent: !!customer?.isStudent,  // ← NEW
     pickupDate: toDate(pickupAt),
     returnDate: toDate(returnAt),
-    notesCustomer: notesCustomer||''
+    notesCustomer: notesCustomer||'',
+    paymentMethod: paymentMethod || 'INVOICE' as 'CARD' | 'INVOICE',
   });
 
   function broadcastStudent(v:boolean) {
@@ -50,8 +56,84 @@ export default function BookingMetaClient({
     }
   }
 
+  function broadcastDateChange() {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('booking-dates-changed', { 
+        detail: { pickupDate: form.pickupDate, returnDate: form.returnDate }
+      }));
+    }
+  }
+
+  function isSunday(dateStr: string): boolean {
+    if (!dateStr) return false;
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    return dt.getDay() === 0;
+  }
+
   function set<K extends keyof typeof form>(k: K, v: typeof form[K]) {
+    // Validate Sunday dates
+    if ((k === 'pickupDate' || k === 'returnDate') && typeof v === 'string' && v) {
+      if (isSunday(v)) {
+        setErr('Pickup/return cannot be on Sundays. Closed Sundays.');
+        return;
+      }
+    }
+    
+    // Special handling for return date validation
+    if (k === 'returnDate' && typeof v === 'string' && v && form.pickupDate) {
+      const pickup = new Date(form.pickupDate);
+      const returnDate = new Date(v);
+      if (returnDate <= pickup) {
+        // Auto-adjust return date to 1 day after pickup
+        const nextDay = new Date(pickup);
+        nextDay.setDate(nextDay.getDate() + 1);
+        // Skip Sundays
+        if (nextDay.getDay() === 0) {
+          nextDay.setDate(nextDay.getDate() + 1);
+        }
+        const adjustedDate = nextDay.toISOString().slice(0, 10);
+        setForm(prev => ({ ...prev, [k]: adjustedDate as any }));
+        broadcastDateChange();
+        setErr(undefined);
+        return;
+      }
+    }
+
+    // Special handling for pickup date validation
+    if (k === 'pickupDate' && typeof v === 'string' && v && form.returnDate) {
+      const pickup = new Date(v);
+      const returnDate = new Date(form.returnDate);
+      if (returnDate <= pickup) {
+        // Auto-adjust return date to 1 day after pickup
+        const nextDay = new Date(pickup);
+        nextDay.setDate(nextDay.getDate() + 1);
+        // Skip Sundays
+        if (nextDay.getDay() === 0) {
+          nextDay.setDate(nextDay.getDate() + 1);
+        }
+        const adjustedReturnDate = nextDay.toISOString().slice(0, 10);
+        setForm(prev => ({ ...prev, [k]: v, returnDate: adjustedReturnDate }));
+        broadcastDateChange();
+        setErr(undefined);
+        return;
+      }
+    }
+    
+    setErr(undefined);
     setForm(prev => ({ ...prev, [k]: v }));
+    
+    // Broadcast date changes for live price updates
+    if (k === 'pickupDate' || k === 'returnDate') {
+      broadcastDateChange();
+    }
+    
+    // Broadcast payment method changes for deposit calculation
+    if (k === 'paymentMethod') {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('booking-payment-changed', { detail: v }));
+      }
+    }
   }
 
   async function save(e: React.FormEvent) {
@@ -66,10 +148,11 @@ export default function BookingMetaClient({
         customerName:form.customerName,
         customerEmail:form.customerEmail,
         customerPhone:form.customerPhone,
-        isStudent: form.isStudent,              // ← NEW
+        isStudent: form.isStudent,
         pickupDate:form.pickupDate,
         returnDate:form.returnDate,
-        notesCustomer:form.notesCustomer
+        notesCustomer:form.notesCustomer,
+        paymentMethod: form.paymentMethod,
       })
     });
     const j = await res.json().catch(()=> ({}));
@@ -109,18 +192,18 @@ export default function BookingMetaClient({
       {/* Dates */}
       <section className="bg-white rounded-xl shadow p-4 space-y-2">
         <h2 className="font-bold">Dates</h2>
-        <div>
-          <label className="text-xs">Pickup date</label>
-          <input type="date" value={form.pickupDate} onChange={e=>set('pickupDate', e.target.value)} className="border rounded px-2 py-1 w-full" />
-          <div className="text-[11px] text-gray-500 mt-1">Pickup/return at 12:00. Closed Sundays.</div>
-        </div>
-        <div>
-          <label className="text-xs">Return date</label>
-          <input type="date" value={form.returnDate} onChange={e=>set('returnDate', e.target.value)} className="border rounded px-2 py-1 w-full" />
+        <DateRangePicker
+          pickupDate={form.pickupDate}
+          returnDate={form.returnDate}
+          onPickupChange={(date) => set('pickupDate', date)}
+          onReturnChange={(date) => set('returnDate', date)}
+        />
+        <div className="text-[11px] text-gray-500 mt-2">
+          Pickup/return at 12:00. Closed Sundays. Click dates to select range.
         </div>
       </section>
 
-      {/* Notes / Title */}
+      {/* Notes / Title / Payment */}
       <section className="bg-white rounded-xl shadow p-4 space-y-2">
         <h2 className="font-bold">Booking</h2>
         <div>
@@ -128,8 +211,24 @@ export default function BookingMetaClient({
           <input value={form.title} onChange={e=>set('title', e.target.value)} className="border rounded px-2 py-1 w-full" />
         </div>
         <div>
+          <label className="text-xs">Payment Method</label>
+          <select 
+            value={form.paymentMethod} 
+            onChange={e=>set('paymentMethod', e.target.value as 'CARD' | 'INVOICE')} 
+            className="border rounded px-2 py-1 w-full"
+          >
+            <option value="INVOICE">Invoice</option>
+            <option value="CARD">Card (with deposit)</option>
+          </select>
+          {form.paymentMethod === 'CARD' && (
+            <div className="text-[11px] text-blue-600 mt-1">
+              A deposit equal to 1 day's cost will be added to the booking.
+            </div>
+          )}
+        </div>
+        <div>
           <label className="text-xs">Notes</label>
-          <textarea rows={5} value={form.notesCustomer} onChange={e=>set('notesCustomer', e.target.value)} className="border rounded px-2 py-1 w-full" />
+          <textarea rows={3} value={form.notesCustomer} onChange={e=>set('notesCustomer', e.target.value)} className="border rounded px-2 py-1 w-full" />
         </div>
       </section>
 

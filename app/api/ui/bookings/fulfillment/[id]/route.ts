@@ -11,10 +11,10 @@ export async function GET(_req:NextRequest, { params }:{ params:{ id:string }}) 
       customer: true,
       lines: {
         include: {
-          product: { select:{ id:true, name:true, sku:true, defaultPrice:true, studentPrice:true, dealX:true, dealPrice:true, storageUnit:true } },
+          product: { select:{ id:true, name:true, sku:true, defaultPrice:true, studentPrice:true, dealX:true, dealPrice:true, studentDealPrice:true, storageUnit:true } },
           package: {
             include: {
-              items: { include: { product: { select: { id:true, name:true, sku:true, defaultPrice:true, studentPrice:true, dealX:true, dealPrice:true, storageUnit:true } } } }
+              items: { include: { product: { select: { id:true, name:true, sku:true, defaultPrice:true, studentPrice:true, dealX:true, dealPrice:true, studentDealPrice:true, storageUnit:true } } } }
             }
           }
         }
@@ -23,11 +23,11 @@ export async function GET(_req:NextRequest, { params }:{ params:{ id:string }}) 
   });
 
   const products = await prisma.product.findMany({
-    select:{ id:true, name:true, sku:true, defaultPrice:true, studentPrice:true, dealX:true, dealPrice:true, storageUnit:true },
+    select:{ id:true, name:true, sku:true, defaultPrice:true, studentPrice:true, dealX:true, dealPrice:true, studentDealPrice:true, storageUnit:true },
     orderBy:[{ name:'asc' }]
   });
   const packages = await prisma.package.findMany({
-    include:{ items:{ include:{ product:{ select:{ id:true, name:true, sku:true, defaultPrice:true, studentPrice:true, dealX:true, dealPrice:true, storageUnit:true } } } } },
+    include:{ items:{ include:{ product:{ select:{ id:true, name:true, sku:true, defaultPrice:true, studentPrice:true, dealX:true, dealPrice:true, studentDealPrice:true, storageUnit:true } } } } },
     orderBy:[{ name:'asc' }]
   });
 

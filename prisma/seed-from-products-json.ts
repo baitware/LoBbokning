@@ -31,6 +31,12 @@ type Root = {
   }
 };
 
+// Check if item should be treated as a package
+function isKitOrPackage(name: string): boolean {
+  const n = name.toLowerCase();
+  return n.includes('kit') || n.includes('paket');
+}
+
 // simple heuristics: treat some accessories as UNTRACKED
 function inferType(catKey: string, item: Item): 'COUNTED'|'UNTRACKED' {
   if (item.unit && item.unit.toLowerCase() === 'st') return 'UNTRACKED';
@@ -74,6 +80,7 @@ async function main() {
   // 2) Upsert products per category
   // Keep an index by normalized name to resolve package items later
   const productIdByName = new Map<string, string>();
+  const kitItems: Array<{ key: string; item: Item }> = [];
 
   for (const key of Object.keys(data)) {
     if (!CAT_MAP[key]) continue;
@@ -83,13 +90,19 @@ async function main() {
     const items = data[key].products || [];
 
     for (const it of items) {
+      // Check if this should be a package instead of a product
+      if (isKitOrPackage(it.name)) {
+        kitItems.push({ key, item: it });
+        continue;
+      }
+
       const sku = it.url || `NO-SKU-${it.id}`;
       const type = inferType(key, it);
       const defaultPrice = it.prices?.normal ?? null;
       const studentPrice = it.prices?.student ?? null;
       const dealX = it.xForPrice?.x ?? null;
       const dealPrice = it.xForPrice?.prices?.normal ?? null;
-      // if you want student deal too: use it.xForPrice?.prices?.student
+      const studentDealPrice = it.xForPrice?.prices?.student ?? null;
 
       const prod = await prisma.product.upsert({
         where: { sku },
@@ -103,6 +116,7 @@ async function main() {
           unit: it.unit || 'dygn',
           dealX,
           dealPrice,
+          studentDealPrice,
         },
         create: {
           sku,
@@ -115,6 +129,7 @@ async function main() {
           unit: it.unit || 'dygn',
           dealX,
           dealPrice,
+          studentDealPrice,
         }
       });
 
@@ -144,6 +159,7 @@ async function main() {
     const studentPrice = pack.prices?.student ?? null;
     const dealX = pack.xForPrice?.x ?? null;
     const dealPrice = pack.xForPrice?.prices?.normal ?? null;
+    const studentDealPrice = pack.xForPrice?.prices?.student ?? null;
 
     const created = await prisma.package.upsert({
       where: { sku },
@@ -194,7 +210,62 @@ async function main() {
     }
   }
 
-  console.log('✅ Seeded from products.json (prices, student prices, deals, units, packages).');
+  // Process kit items found in other categories
+  for (const { key, item: pack } of kitItems) {
+    const sku = pack.url || `KIT-${pack.id}`;
+    const defaultPrice = pack.prices?.normal ?? null;
+    const studentPrice = pack.prices?.student ?? null;
+    const dealX = pack.xForPrice?.x ?? null;
+    const dealPrice = pack.xForPrice?.prices?.normal ?? null;
+
+    const created = await prisma.package.upsert({
+      where: { sku },
+      update: {
+        name: pack.name,
+        active: true,
+        defaultPrice,
+        studentPrice,
+        unit: pack.unit || 'dygn',
+        dealX,
+        dealPrice,
+      },
+      create: {
+        sku,
+        name: pack.name,
+        active: true,
+        defaultPrice,
+        studentPrice,
+        unit: pack.unit || 'dygn',
+        dealX,
+        dealPrice,
+      }
+    });
+
+    // clear and reinsert items from description list (best-effort)
+    const parsed = pkItemsFromHtml(pack.description);
+    await prisma.packageItem.deleteMany({ where: { packageId: created.id } });
+
+    for (const it of parsed) {
+      const pid = productIdByName.get(norm(it.name))
+        ?? (() => {
+              const key = norm(it.name);
+              for (const [nm, id] of productIdByName) {
+                if (nm.includes(key) || key.includes(nm)) return id;
+              }
+              return undefined;
+           })();
+
+      if (pid) {
+        await prisma.packageItem.create({
+          data: { packageId: created.id, productId: pid, qty: it.qty > 0 ? it.qty : 1 }
+        });
+      } else {
+        console.warn(`Kit/Package item not matched to product: "${it.name}" in ${pack.name}`);
+      }
+    }
+  }
+
+  console.log(`✅ Seeded from products.json (prices, student prices, deals, units, packages + ${kitItems.length} kits).`);
 }
 
 main().finally(() => prisma.$disconnect());

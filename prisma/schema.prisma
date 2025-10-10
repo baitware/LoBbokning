@@ -7,6 +7,25 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum BookingStatus {
+  PENDING
+  APPROVED
+  OUT
+  RETURNED
+  CANCELLED
+  DISCARDED
+}
+
+enum ProductType {
+  COUNTED
+  UNTRACKED
+}
+
+enum PaymentMethod {
+  CARD
+  INVOICE
+}
+
 model Customer {
   id        String    @id @default(cuid())
   name      String
@@ -36,22 +55,27 @@ model Allocation {
   booking Booking @relation(fields: [bookingId], references: [id])
 
   createdAt DateTime @default(now())
+
+  @@index([productId])
+  @@index([bookingId])
+  @@index([start, end])
 }
 
 model Product {
-  id         String    @id @default(cuid())
-  sku        String    @unique
+  id         String      @id @default(cuid())
+  sku        String      @unique
   name       String
-  type       String
-  active     Boolean   @default(true)
+  type       ProductType
+  active     Boolean     @default(true)
   categoryId String?
-  category   Category? @relation(fields: [categoryId], references: [id])
+  category   Category?   @relation(fields: [categoryId], references: [id])
 
   defaultPrice Int?
   studentPrice Int?
   unit         String? @default("dygn")
   dealX        Int?
   dealPrice    Int?
+  studentDealPrice Int?
 
   qtyOnHand   Int?
   storageUnit String?
@@ -64,6 +88,10 @@ model Product {
   ProductAlias ProductAlias[]
   Serial       Serial[]
   BookingLine  BookingLine[]
+
+  @@index([type])
+  @@index([active])
+  @@index([categoryId])
 }
 
 model ProductAlias {
@@ -85,6 +113,7 @@ model Package {
   unit         String? @default("dygn")
   dealX        Int?
   dealPrice    Int?
+  studentDealPrice Int?
 
   items PackageItem[]
 
@@ -112,15 +141,20 @@ model Serial {
 }
 
 model Booking {
-  id            String    @id @default(cuid())
-  status        String
+  id            String        @id @default(cuid())
+  status        BookingStatus @default(PENDING)
   source        String?
+  externalRef   String?
   title         String?
   pickupAt      DateTime?
   returnAt      DateTime?
   notesCustomer String?
-  prepBufferMin Int?      @default(0)
-  postBufferMin Int?      @default(0)
+  prepBufferMin Int?          @default(0)
+  postBufferMin Int?          @default(0)
+  
+  // Payment information
+  paymentMethod PaymentMethod @default(INVOICE)
+  depositAmount Int?          // Amount in cents (for card payments)
 
   customerId String?
   customer   Customer? @relation(fields: [customerId], references: [id])
@@ -130,6 +164,11 @@ model Booking {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([pickupAt])
+  @@index([returnAt])
+  @@index([customerId])
 }
 
 model BookingLine {
@@ -138,7 +177,7 @@ model BookingLine {
   booking   Booking  @relation(fields: [bookingId], references: [id])
   productId String?
   product   Product? @relation(fields: [productId], references: [id])
-  rawLabel  String
+  rawLabel  String?
   packageId String?
   package   Package? @relation(fields: [packageId], references: [id])
   qty       Int      @default(1)

@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
+import { BookingStatus } from '@prisma/client';
 
 export const runtime = 'nodejs';
 
 export default async function Page() {
   const declined = await prisma.booking.findMany({
-    where: { status: 'DECLINED' as any },
+    where: { status: BookingStatus.CANCELLED },
     include: { customer: true },
     orderBy: [{ updatedAt: 'desc' }, { pickupAt: 'asc' }],
     take: 300,

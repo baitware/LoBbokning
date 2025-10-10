@@ -1,6 +1,7 @@
 // app/bookings/[id]/fulfill/page.tsx
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
+import { BookingStatus } from '@prisma/client';
 import BookingMetaClient from '../BookingMetaClient';
 import FulfillmentLinesClient from './FulfillmentLinesClient';
 import { revalidatePath } from 'next/cache';
@@ -35,19 +36,19 @@ export default async function Page({ params }: { params: { id: string } }) {
   // ----- Server actions (named, each marked with "use server") -----
   async function setApproved() {
     'use server';
-    await prisma.booking.update({ where: { id: params.id }, data: { status: 'APPROVED' } });
+    await prisma.booking.update({ where: { id: params.id }, data: { status: BookingStatus.APPROVED } });
     revalidatePath(`/bookings/${params.id}/fulfill`);
     revalidatePath('/bookings');
   }
   async function setOut() {
     'use server';
-    await prisma.booking.update({ where: { id: params.id }, data: { status: 'OUT' } });
+    await prisma.booking.update({ where: { id: params.id }, data: { status: BookingStatus.OUT } });
     revalidatePath(`/bookings/${params.id}/fulfill`);
     revalidatePath('/bookings');
   }
   async function setReturned() {
     'use server';
-    await prisma.booking.update({ where: { id: params.id }, data: { status: 'RETURNED' } });
+    await prisma.booking.update({ where: { id: params.id }, data: { status: BookingStatus.RETURNED } });
     revalidatePath(`/bookings/${params.id}/fulfill`);
     revalidatePath('/bookings');
   }
@@ -89,7 +90,7 @@ export default async function Page({ params }: { params: { id: string } }) {
           <form action={setApproved}>
             <button
               className={`px-3 py-2 rounded ${
-                booking.status === 'APPROVED' ? 'bg-blue-600 text-white' : 'border bg-white'
+                booking.status === BookingStatus.APPROVED ? 'bg-blue-600 text-white' : 'border bg-white'
               }`}
             >
               Approved
@@ -98,7 +99,7 @@ export default async function Page({ params }: { params: { id: string } }) {
           <form action={setOut}>
             <button
               className={`px-3 py-2 rounded ${
-                booking.status === 'OUT' ? 'bg-amber-600 text-white' : 'border bg-white'
+                booking.status === BookingStatus.OUT ? 'bg-amber-600 text-white' : 'border bg-white'
               }`}
             >
               Out
@@ -107,7 +108,7 @@ export default async function Page({ params }: { params: { id: string } }) {
           <form action={setReturned}>
             <button
               className={`px-3 py-2 rounded ${
-                booking.status === 'RETURNED' ? 'bg-green-600 text-white' : 'border bg-white'
+                booking.status === BookingStatus.RETURNED ? 'bg-green-600 text-white' : 'border bg-white'
               }`}
             >
               Returned
@@ -124,6 +125,8 @@ export default async function Page({ params }: { params: { id: string } }) {
         returnAt={booking.returnAt as unknown as string}
         notesCustomer={booking.notesCustomer}
         title={booking.title}
+        paymentMethod={booking.paymentMethod as 'CARD' | 'INVOICE'}
+        depositAmount={booking.depositAmount}
       />
 
       {/* Items (qty, price, storage) incl. packages, add items/packages, live total */}

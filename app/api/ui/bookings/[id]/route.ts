@@ -12,31 +12,14 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
         customer: true,
         lines: {
           include: {
-            product: {
-              select: {
-                id: true, name: true, sku: true, type: true,
-                defaultPrice: true, studentPrice: true, dealX: true, dealPrice: true,
-                storageUnit: true
-              }
-            },
+            product: true,
             package: {
               include: {
                 items: {
                   include: {
-                    product: {
-                      select: {
-                        id: true, name: true, sku: true, type: true,
-                        defaultPrice: true, studentPrice: true, dealX: true, dealPrice: true,
-                        storageUnit: true
-                      }
-                    }
+                    product: true
                   }
                 }
-              },
-              select: {
-                id: true, name: true, sku: true,
-                defaultPrice: true, studentPrice: true, dealX: true, dealPrice: true,
-                items: true
               }
             }
           }
@@ -44,8 +27,6 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
       }
     });
 
-    // You no longer need products here since catalog endpoint serves them,
-    // but keeping an empty array preserves older client shapes, harmless.
     return NextResponse.json({ booking, products: [] });
   } catch (e: any) {
     console.error('GET /api/ui/bookings/[id] error', e);

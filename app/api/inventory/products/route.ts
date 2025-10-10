@@ -4,17 +4,24 @@ import { prisma } from '@/lib/prisma';
 
 export async function POST(req: NextRequest) {
   const body = await req.json();
-  const { name, sku, type, categoryId, priceExVat, qtyOnHand, storageUnit } = body || {};
-  // ...validation...
+  const { name, sku, type, categoryId, normPrice, studentPrice, qtyOnHand, storageUnit } = body || {};
+  
+  // Basic validation
+  if (!name || !sku || !type) {
+    return NextResponse.json({ ok: false, error: 'missing-required-fields' }, { status: 400 });
+  }
+  
   const p = await prisma.product.create({
     data: {
-      name, sku, type,
+      name, 
+      sku, 
+      type,
       categoryId: categoryId || null,
-      defaultPrice: priceExVat ?? null,
-      vatRate: 25,
+      defaultPrice: normPrice ?? null,
+      studentPrice: studentPrice ?? null,
       active: true,
       qtyOnHand: type === 'COUNTED' ? Number(qtyOnHand || 0) : 0,
-      storageUnit: storageUnit || null, // NEW
+      storageUnit: storageUnit || null,
     }
   });
   return NextResponse.json({ ok:true, product: p });

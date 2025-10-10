@@ -27,8 +27,8 @@ export default async function InventoryPage() {
   return (
     <InventoryClient
       categories={categories}
-      products={products as any}
-      packages={packages as any}
+      products={products}
+      packages={packages}
     />
   );
 }

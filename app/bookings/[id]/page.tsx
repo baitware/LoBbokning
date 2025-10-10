@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { checkBookingAvailability, rebuildAllocationsForBooking } from '@/lib/availability';
+import { BookingStatus } from '@prisma/client';
 import ConfirmButton from '@/components/ConfirmButton';
 import BookingMetaClient from './BookingMetaClient';
 import EditableLinesClient from './EditableLinesClient';
@@ -41,7 +42,7 @@ export default async function Page({
     if (issues.length > 0) {
       redirect(`/bookings/${params.id}?force=1&warn=availability`);
     }
-    await prisma.booking.update({ where:{ id: params.id }, data:{ status:'APPROVED' } });
+    await prisma.booking.update({ where:{ id: params.id }, data:{ status: BookingStatus.APPROVED } });
     await rebuildAllocationsForBooking(params.id);
     revalidatePath('/bookings');
     redirect('/bookings');
@@ -50,8 +51,8 @@ export default async function Page({
   async function decline() {
     'use server';
     await prisma.$transaction(async (tx) => {
-      await (tx as any).allocation.deleteMany({ where: { bookingId: params.id } });
-      await tx.booking.update({ where: { id: params.id }, data: { status: 'DECLINED' } });
+      await tx.allocation.deleteMany({ where: { bookingId: params.id } });
+      await tx.booking.update({ where: { id: params.id }, data: { status: BookingStatus.CANCELLED } });
     });
     revalidatePath('/bookings');
     redirect('/bookings');
@@ -59,7 +60,7 @@ export default async function Page({
   async function removeBooking() {
     'use server';
     await prisma.$transaction(async (tx) => {
-      await (tx as any).allocation.deleteMany({ where: { bookingId: params.id } });
+      await tx.allocation.deleteMany({ where: { bookingId: params.id } });
       await tx.bookingLine.deleteMany({ where: { bookingId: params.id } });
       await tx.booking.delete({ where: { id: params.id } });
     });
@@ -135,6 +136,8 @@ export default async function Page({
         returnAt={booking.returnAt as unknown as string}
         notesCustomer={booking.notesCustomer}
         title={booking.title}
+        paymentMethod={booking.paymentMethod as 'CARD' | 'INVOICE'}
+        depositAmount={booking.depositAmount}
       />
 
       {/* Editable lines (items table + footer total) */}

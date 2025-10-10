@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
+import { BookingStatus } from '@prisma/client';
 
 export const runtime = 'nodejs';
 
 export default async function Page() {
   const pending = await prisma.booking.findMany({
-    where: { status: 'PENDING' as any },
+    where: { status: BookingStatus.PENDING },
     include: { customer: true },
     orderBy: { pickupAt: 'asc' },
   });

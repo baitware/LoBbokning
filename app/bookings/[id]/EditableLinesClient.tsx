@@ -2,9 +2,10 @@
 
 import useSWR from 'swr';
 import ConfirmButton from '@/components/ConfirmButton';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { daysExclSundays, computeLinePrice } from '@/lib/pricing';
+import { DEFAULT_VALUES } from '@/lib/constants';
 
 type UIProduct = {
   id: string;
@@ -15,6 +16,7 @@ type UIProduct = {
   studentPrice?: number | null;
   dealX?: number | null;
   dealPrice?: number | null;
+  studentDealPrice?: number | null;
   qtyOnHand?: number | null;
   available?: number | null;     // from catalog API (available for this booking window)
   storageUnit?: string | null;
@@ -30,6 +32,7 @@ type UIPackage = {
   studentPrice?: number | null;
   dealX?: number | null;
   dealPrice?: number | null;
+  studentDealPrice?: number | null;
   items: UIPackageItem[];
 };
 
@@ -64,16 +67,44 @@ export default function EditableLinesClient({ bookingId }: { bookingId: string }
   // booking + lines (with product/package pricing) — keep your existing endpoint
   const { data, mutate, isLoading } = useSWR(`/api/ui/bookings/${bookingId}`, fetcher);
 
-  // catalog for adding new lines (new endpoint we’ll add next)
+  // catalog for adding new lines (auto-refresh for live stock updates)
   const { data: catalog, isLoading: isLoadingCatalog, mutate: mutateCatalog } =
-    useSWR<CatalogResponse>(`/api/ui/catalog?bookingId=${encodeURIComponent(bookingId)}`, fetcher);
+  useSWR<CatalogResponse>(`/api/ui/catalog?bookingId=${encodeURIComponent(bookingId)}`, fetcher, {
+    refreshInterval: DEFAULT_VALUES.REFRESH_INTERVAL // Auto-refresh every 2 seconds for live stock updates
+  });
 
   // student toggle broadcast from BookingMetaClient
   const [studentOverride, setStudentOverride] = useState<boolean | null>(null);
+  const [dateOverride, setDateOverride] = useState<{ pickupDate: string; returnDate: string } | null>(null);
+  const [paymentOverride, setPaymentOverride] = useState<'CARD' | 'INVOICE' | null>(null);
+  
   useEffect(() => {
-    const h = (e: any) => setStudentOverride(!!e.detail);
-    window.addEventListener('booking-student-changed', h as any);
-    return () => window.removeEventListener('booking-student-changed', h as any);
+    const handleStudentChange = (e: Event) => {
+      const customEvent = e as CustomEvent<boolean>;
+      setStudentOverride(!!customEvent.detail);
+    };
+    
+    const handleDateChange = (e: Event) => {
+      const customEvent = e as CustomEvent<{ pickupDate: string; returnDate: string }>;
+      if (customEvent.detail && customEvent.detail.pickupDate && customEvent.detail.returnDate) {
+        setDateOverride(customEvent.detail);
+      }
+    };
+
+    const handlePaymentChange = (e: Event) => {
+      const customEvent = e as CustomEvent<'CARD' | 'INVOICE'>;
+      setPaymentOverride(customEvent.detail);
+    };
+    
+    window.addEventListener('booking-student-changed', handleStudentChange);
+    window.addEventListener('booking-dates-changed', handleDateChange);
+    window.addEventListener('booking-payment-changed', handlePaymentChange);
+    
+    return () => {
+      window.removeEventListener('booking-student-changed', handleStudentChange);
+      window.removeEventListener('booking-dates-changed', handleDateChange);
+      window.removeEventListener('booking-payment-changed', handlePaymentChange);
+    };
   }, []);
   const isStudent = studentOverride ?? !!data?.booking?.customer?.isStudent;
 
@@ -84,34 +115,43 @@ export default function EditableLinesClient({ bookingId }: { bookingId: string }
   // derived
   const booking: UIBooking | undefined = data?.booking;
   const lines: UILine[] = booking?.lines || [];
-  const days = daysExclSundays(booking?.pickupAt, booking?.returnAt);
+  
+  // Use date override from BookingMetaClient if available, otherwise use booking dates
+  const effectivePickupAt = dateOverride?.pickupDate ? `${dateOverride.pickupDate}T12:00:00.000Z` : booking?.pickupAt;
+  const effectiveReturnAt = dateOverride?.returnDate ? `${dateOverride.returnDate}T12:00:00.000Z` : booking?.returnAt;
+  
+  const days = useMemo(() => daysExclSundays(effectivePickupAt, effectiveReturnAt), [effectivePickupAt, effectiveReturnAt]);
 
-  const total = (lines || []).reduce((sum: number, l: UILine) => {
-    const v = computeLinePrice({
-      qty: l.qty,
-      isStudent,
-      product: l.product
-        ? {
-            defaultPrice: l.product.defaultPrice ?? null,
-            studentPrice: l.product.studentPrice ?? null,
-            dealX: l.product.dealX ?? null,
-            dealPrice: l.product.dealPrice ?? null,
-          }
-        : undefined,
-      pkg: l.package
-        ? {
-            defaultPrice: l.package.defaultPrice ?? null,
-            studentPrice: l.package.studentPrice ?? null,
-            dealX: l.package.dealX ?? null,
-            dealPrice: l.package.dealPrice ?? null,
-          }
-        : undefined,
-    });
-    return sum + v;
-  }, 0) * days;
+  const total = useMemo(() => {
+    return (lines || []).reduce((sum: number, l: UILine) => {
+      const v = computeLinePrice({
+        qty: l.qty,
+        isStudent,
+        product: l.product
+          ? {
+              defaultPrice: l.product.defaultPrice ?? null,
+              studentPrice: l.product.studentPrice ?? null,
+              dealX: l.product.dealX ?? null,
+              dealPrice: l.product.dealPrice ?? null,
+              studentDealPrice: l.product.studentDealPrice ?? null,
+            }
+          : undefined,
+        pkg: l.package
+          ? {
+              defaultPrice: l.package.defaultPrice ?? null,
+              studentPrice: l.package.studentPrice ?? null,
+              dealX: l.package.dealX ?? null,
+              dealPrice: l.package.dealPrice ?? null,
+              studentDealPrice: l.package.studentDealPrice ?? null,
+            }
+          : undefined,
+      });
+      return sum + v;
+    }, 0) * days;
+  }, [lines, days, isStudent]);
 
   // actions
-  async function updateQty(lineId: string, qty: number) {
+  const updateQty = useCallback(async (lineId: string, qty: number) => {
     setErr(null);
     if (!Number.isFinite(qty) || qty < 1) {
       setErr('Quantity must be at least 1.');
@@ -133,9 +173,9 @@ export default function EditableLinesClient({ bookingId }: { bookingId: string }
     }
     await mutate();
     router.refresh();
-  }
+  }, [bookingId, mutate, router]);
 
-  async function remove(lineId: string) {
+  const remove = useCallback(async (lineId: string) => {
     setErr(null);
     setBusyLine(lineId);
     const res = await fetch(
@@ -152,7 +192,7 @@ export default function EditableLinesClient({ bookingId }: { bookingId: string }
     }
     await mutate();
     router.refresh();
-  }
+  }, [bookingId, mutate, router]);
 
   async function addProduct(productId: string) {
     setErr(null);
@@ -229,6 +269,7 @@ export default function EditableLinesClient({ bookingId }: { bookingId: string }
                             studentPrice: l.product.studentPrice ?? null,
                             dealX: l.product.dealX ?? null,
                             dealPrice: l.product.dealPrice ?? null,
+                            studentDealPrice: l.product.studentDealPrice ?? null,
                           }
                         : undefined,
                       pkg: l.package
@@ -237,6 +278,7 @@ export default function EditableLinesClient({ bookingId }: { bookingId: string }
                             studentPrice: l.package.studentPrice ?? null,
                             dealX: l.package.dealX ?? null,
                             dealPrice: l.package.dealPrice ?? null,
+                            studentDealPrice: l.package.studentDealPrice ?? null,
                           }
                         : undefined,
                     }) || '—';
@@ -283,12 +325,52 @@ export default function EditableLinesClient({ bookingId }: { bookingId: string }
         )}
 
         {/* Footer total */}
-        {!isLoading && (
-          <div className="flex justify-end text-sm text-gray-700">
-            <div>
-              Days billed: <span className="font-medium">{days}</span> • Total:{' '}
-              <span className="font-semibold">{total}</span>
+        {!isLoading && booking && (
+          <div className="space-y-2">
+            <div className="flex justify-end text-sm text-gray-700">
+              <div>
+                Days billed: <span className="font-medium">{days}</span> • Total:{' '}
+                <span className="font-semibold">{total}</span>
+              </div>
             </div>
+            {paymentOverride === 'CARD' && (
+              <div className="flex justify-end text-sm text-blue-600">
+                <div>
+                  Deposit (1 day cost): <span className="font-semibold">{(() => {
+                    // Calculate one-day total for deposit (1 day instead of full rental period)
+                    const useStudent = studentOverride !== null ? studentOverride : isStudent;
+                    
+                    const depositTotal = lines.reduce((sum: number, l: UILine) => {
+                      const v = computeLinePrice({
+                        qty: l.qty,
+                        isStudent: useStudent,
+                        product: l.product
+                          ? {
+                              defaultPrice: l.product.defaultPrice ?? null,
+                              studentPrice: l.product.studentPrice ?? null,
+                              dealX: l.product.dealX ?? null,
+                              dealPrice: l.product.dealPrice ?? null,
+                              studentDealPrice: l.product.studentDealPrice ?? null,
+                            }
+                          : undefined,
+                        pkg: l.package
+                          ? {
+                              defaultPrice: l.package.defaultPrice ?? null,
+                              studentPrice: l.package.studentPrice ?? null,
+                              dealX: l.package.dealX ?? null,
+                              dealPrice: l.package.dealPrice ?? null,
+                              studentDealPrice: l.package.studentDealPrice ?? null,
+                            }
+                          : undefined,
+                      });
+                      return sum + v;
+                    }, 0); // For deposit, only charge for 1 day (not multiplied by days)
+                    
+                    return depositTotal;
+                  })()}</span>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -332,16 +414,19 @@ function CatalogSection({
   const filteredProducts = useMemo(() => {
     if (tab === 'all') return products;
     if (tab === 'packages') return [];
-    const mapSlug: Record<typeof tab, string> = {
-      all: 'all',
+    
+    // Map tab to category slug
+    const slugMap: Record<string, string> = {
       sound: 'sound',
       lighting: 'lighting',
       bild: 'bild',
       access: 'access',
-      packages: 'packages',
     };
-    const want = mapSlug[tab];
-    return products.filter((p) => (p.category?.slug ?? 'uncategorized') === want);
+    
+    const targetSlug = slugMap[tab];
+    if (!targetSlug) return products; // fallback
+    
+    return products.filter((p) => (p.category?.slug ?? 'uncategorized') === targetSlug);
   }, [tab, products]);
 
   return (
@@ -397,24 +482,33 @@ function CatalogSection({
                     studentPrice: p.studentPrice ?? null,
                     dealX: p.dealX ?? null,
                     dealPrice: p.dealPrice ?? null,
+                    studentDealPrice: p.studentDealPrice ?? null,
                   },
                 });
                 const total = p.qtyOnHand ?? 0;
                 const avail = Math.max(p.available ?? total, 0);
+
+                // Disable adding if: 
+                // - Product is COUNTED type AND has 0 total stock (never had stock)
+                // - OR product is COUNTED and has 0 available (out of stock)
+                const hasNoStock = p.type === 'COUNTED' && total === 0;
+                const outOfStock = p.type === 'COUNTED' && total > 0 && avail <= 0;
+                const cannotAdd = hasNoStock || outOfStock;
+
                 return (
                   <tr key={p.id} className="border-b">
                     <td className="py-2">{p.name}</td>
                     <td>{unitPrice ?? '—'}</td>
                     <td>
-                      {avail}/{total}
+                      {p.type === 'COUNTED' ? `${avail}/${total}` : '—'}
                     </td>
                     <td>{p.storageUnit || '—'}</td>
                     <td className="text-right">
                       <button
-                        className="text-xs px-2 py-1 border rounded hover:bg-blue-50"
+                        className={`text-xs px-2 py-1 border rounded ${cannotAdd ? 'opacity-50 cursor-not-allowed' : 'hover:bg-blue-50'}`}
                         onClick={() => onAddProduct(p.id)}
-                        disabled={total > 0 && avail <= 0 && p.type === 'COUNTED'}
-                        title={total > 0 && avail <= 0 && p.type === 'COUNTED' ? 'No stock available' : 'Add'}
+                        disabled={cannotAdd}
+                        title={hasNoStock ? 'No stock configured' : outOfStock ? 'Out of stock' : 'Add'}
                       >
                         Add
                       </button>
@@ -455,25 +549,43 @@ function CatalogSection({
                     studentPrice: pk.studentPrice ?? null,
                     dealX: pk.dealX ?? null,
                     dealPrice: pk.dealPrice ?? null,
+                    studentDealPrice: pk.studentDealPrice ?? null,
                   },
                 });
+                
+                // Check if any item in package has insufficient stock
+                const hasStockIssue = pk.items.some((it) => {
+                  if (it.product.type !== 'COUNTED') return false;
+                  const total = it.product.qtyOnHand ?? 0;
+                  const avail = Math.max(it.product.available ?? total, 0);
+                  return total === 0 || avail < it.qty;
+                });
+                
                 return (
                   <tr key={pk.id} className="border-b align-top">
                     <td className="py-2">{pk.name}</td>
                     <td>{unitPrice ?? '—'}</td>
                     <td>
                       <ul className="list-disc ml-5">
-                        {pk.items.map((it, i) => (
-                          <li key={i}>
-                            {it.product.name} × {it.qty}
-                          </li>
-                        ))}
+                        {pk.items.map((it, i) => {
+                          const total = it.product.qtyOnHand ?? 0;
+                          const avail = Math.max(it.product.available ?? total, 0);
+                          const insufficient = it.product.type === 'COUNTED' && (total === 0 || avail < it.qty);
+                          return (
+                            <li key={i} className={insufficient ? 'text-red-600' : ''}>
+                              {it.product.name} × {it.qty}
+                              {insufficient && ' ⚠️'}
+                            </li>
+                          );
+                        })}
                       </ul>
                     </td>
                     <td className="text-right">
                       <button
-                        className="text-xs px-2 py-1 border rounded hover:bg-blue-50"
+                        className={`text-xs px-2 py-1 border rounded ${hasStockIssue ? 'opacity-50 cursor-not-allowed' : 'hover:bg-blue-50'}`}
                         onClick={() => onAddPackage(pk.id)}
+                        disabled={hasStockIssue}
+                        title={hasStockIssue ? 'Insufficient stock for package items' : 'Add'}
                       >
                         Add
                       </button>

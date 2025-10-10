@@ -12,11 +12,11 @@ async function run() {
   // Products (COUNTED uses qtyOnHand; UNTRACKED is not stock-tracked)
   await prisma.product.createMany({
     data: [
-      { sku: 'SM58',          name: 'Shure SM58 Microphone',        type: 'COUNTED',   defaultPrice: 120, vatRate: 25, active: true, qtyOnHand: 6,  storageUnit: 'Uthyrningen' },
-      { sku: 'QLXD24',        name: 'Shure QLXD Wireless Handheld', type: 'COUNTED',   defaultPrice: 650, vatRate: 25, active: true, qtyOnHand: 3,  storageUnit: 'Uthyrningen' },
-      { sku: 'LED-PAR-12x10', name: 'LED PAR 12x10W',               type: 'COUNTED',   defaultPrice: 250, vatRate: 25, active: true, qtyOnHand: 4,  storageUnit: 'Lilla' },
-      { sku: 'XLR-10M',       name: 'XLR Cable 10m',                type: 'UNTRACKED', defaultPrice: 20,  vatRate: 25, active: true,                 storageUnit: 'Buren' },
-      { sku: 'STAND-MIC',     name: 'Microphone Stand',             type: 'COUNTED',   defaultPrice: 30,  vatRate: 25, active: true, qtyOnHand: 20, storageUnit: 'Verkstan' },
+      { sku: 'SM58',          name: 'Shure SM58 Microphone',        type: 'COUNTED',   defaultPrice: 120, active: true, qtyOnHand: 6,  storageUnit: 'Uthyrningen' },
+      { sku: 'QLXD24',        name: 'Shure QLXD Wireless Handheld', type: 'COUNTED',   defaultPrice: 650, active: true, qtyOnHand: 3,  storageUnit: 'Uthyrningen' },
+      { sku: 'LED-PAR-12x10', name: 'LED PAR 12x10W',               type: 'COUNTED',   defaultPrice: 250, active: true, qtyOnHand: 4,  storageUnit: 'Lilla' },
+      { sku: 'XLR-10M',       name: 'XLR Cable 10m',                type: 'UNTRACKED', defaultPrice: 20,  active: true,                 storageUnit: 'Buren' },
+      { sku: 'STAND-MIC',     name: 'Microphone Stand',             type: 'COUNTED',   defaultPrice: 30,  active: true, qtyOnHand: 20, storageUnit: 'Verkstan' },
     ]
   });
 

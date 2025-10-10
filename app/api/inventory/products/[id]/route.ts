@@ -17,7 +17,7 @@ export async function DELETE(_: NextRequest, { params }: { params: { id: string 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string }}) {
   const id = params.id;
   const body = await req.json().catch(()=> ({}));
-  const { name, sku, type, categoryId, priceExVat, qtyOnHand, storageUnit } = body;
+  const { name, sku, type, categoryId, priceExVat, studentPrice, qtyOnHand, storageUnit } = body;
 
   const updated = await prisma.product.update({
     where: { id },
@@ -27,8 +27,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       type: type ?? undefined,
       categoryId: categoryId === '' ? null : categoryId ?? undefined,
       defaultPrice: priceExVat === undefined ? undefined : (priceExVat ?? null),
+      studentPrice: studentPrice === undefined ? undefined : (studentPrice ?? null),
       qtyOnHand: qtyOnHand === undefined ? undefined : Number(qtyOnHand || 0),
-      storageUnit: storageUnit === undefined ? undefined : (storageUnit || null), // NEW
+      storageUnit: storageUnit === undefined ? undefined : (storageUnit || null),
     }
   });
   return NextResponse.json({ ok:true, product: updated });

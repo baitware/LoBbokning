@@ -16,17 +16,18 @@ export async function GET(req: NextRequest) {
   const startDt = startOfDay(new Date(start));
   const endDt = endOfDay(new Date(end));
 
-  // fetch APPROVED bookings overlapping the interval
+  // fetch APPROVED/OUT/RETURNED bookings overlapping the interval
   const bookings = await prisma.booking.findMany({
     where: {
-      status: 'APPROVED',
-      AND: [
-        { pickupAt: { lte: endDt } },
-        { returnAt: { gte: startDt } },
+      status: { in: ['APPROVED', 'OUT', 'RETURNED'] },
+      OR: [
+        { pickupAt: { gte: startDt, lte: endDt } },
+        { returnAt: { gte: startDt, lte: endDt } },
+        { AND: [{ pickupAt: { lt: startDt } }, { returnAt: { gt: endDt } }] },
       ]
     },
     select: {
-      id: true, title: true, pickupAt: true, returnAt: true,
+      id: true, title: true, status: true, pickupAt: true, returnAt: true,
       customer: { select: { name: true } },
     },
     orderBy: [{ pickupAt: 'asc' }, { createdAt: 'asc' }],
