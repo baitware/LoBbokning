@@ -135,8 +135,14 @@ export default function FulfillmentLinesClient({ bookingId }: { bookingId: strin
           }
         : undefined,
     });
-    return sum + v;
-  }, 0) * days;
+    
+    // Check if this is a gaffatejp product (purchase, not rental)
+    const isGaffatejp = l.product?.name?.toLowerCase().includes('gaffatejp');
+    
+    // For gaffatejp products: no multi-day billing (purchase price)
+    // For other products: multiply by number of days (rental price)
+    return sum + (isGaffatejp ? v : v * days);
+  }, 0);
 
   // Actions
   async function addProduct(productId: string) {

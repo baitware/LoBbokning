@@ -9,14 +9,28 @@ export async function POST(_: NextRequest, { params }: { params: { id: string }}
   try {
     const id = params.id;
     
+    // Get booking info before updating
+    const existingBooking = await prisma.booking.findUnique({
+      where: { id },
+      select: { customerId: true, status: true }
+    });
+    
     // Remove any existing allocations (in case booking was previously approved)
     await prisma.allocation.deleteMany({ where: { bookingId: id } });
     
     // Update status to CANCELLED
     const b = await prisma.booking.update({
       where: { id },
-      data: { status: BookingStatus.CANCELLED }
+      data: { status: BookingStatus.CANCELLED },
+      select: { id: true, status: true, customerId: true }
     });
+    
+    // Update customer stats if booking was previously approved/out/returned
+    if (b.customerId && existingBooking?.status && 
+        ['APPROVED', 'OUT', 'RETURNED'].includes(existingBooking.status)) {
+      const { updateCustomerStats } = await import('@/lib/customer-utils');
+      await updateCustomerStats(b.customerId);
+    }
     
     return NextResponse.json({ ok: true, booking: b });
   } catch (error) {

@@ -1,5 +1,6 @@
-import Link from 'next/link';
-import { prisma } from '@/lib/prisma';
+import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+import { formatDateHuman } from "@/lib/date-format";
 import { BookingStatus } from '@prisma/client';
 
 export const runtime = 'nodejs';
@@ -31,4 +32,4 @@ export default async function Page() {
     </div>
   );
 }
-function fmt(s?: Date|null){ return s ? new Date(s).toLocaleDateString() : '—'; }
+function fmt(s?: Date|null){ return s ? formatDateHuman(s) : '—'; }

@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Calendar, X } from 'lucide-react';
+import { formatDateHuman } from '@/lib/date-format';
 
 interface DateRangePickerProps {
   pickupDate: string;
@@ -18,6 +20,7 @@ export default function DateRangePicker({
   className = ""
 }: DateRangePickerProps) {
   const [showPicker, setShowPicker] = useState(false);
+  const [settingMode, setSettingMode] = useState<'pickup' | 'return'>('pickup'); // Track which date we're setting
   const [currentMonth, setCurrentMonth] = useState(() => {
     if (pickupDate) {
       const date = new Date(pickupDate);
@@ -30,8 +33,7 @@ export default function DateRangePicker({
   
   const formatDate = (dateStr: string) => {
     if (!dateStr) return '';
-    const date = new Date(dateStr);
-    return date.toLocaleDateString();
+    return formatDateHuman(dateStr);
   };
 
   const getDaysInMonth = (date: Date) => {
@@ -87,27 +89,37 @@ export default function DateRangePicker({
   const handleDateClick = (date: Date) => {
     if (isSunday(date)) return; // Don't allow Sunday selection
     
-    const dateStr = date.toISOString().slice(0, 10);
+    // Format date properly to avoid timezone issues
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const dateStr = `${year}-${month}-${day}`;
     
-    // If no pickup date is set, or if clicking before current pickup, set as pickup
-    if (!pickupDate || date < new Date(pickupDate)) {
+    if (settingMode === 'pickup') {
+      // Setting pickup date
       onPickupChange(dateStr);
       
-      // Auto-adjust return date if it's now invalid
-      if (returnDate && new Date(returnDate) <= date) {
+      // Auto-set return date if not set or if current return is not after new pickup
+      if (!returnDate || new Date(returnDate) <= date) {
         const nextDay = new Date(date);
         nextDay.setDate(nextDay.getDate() + 1);
         // Skip Sundays
         if (nextDay.getDay() === 0) {
           nextDay.setDate(nextDay.getDate() + 1);
         }
-        onReturnChange(nextDay.toISOString().slice(0, 10));
+        const nextYear = nextDay.getFullYear();
+        const nextMonth = String(nextDay.getMonth() + 1).padStart(2, '0');
+        const nextDayStr = String(nextDay.getDate()).padStart(2, '0');
+        const nextDateStr = `${nextYear}-${nextMonth}-${nextDayStr}`;
+        onReturnChange(nextDateStr);
       }
     } else {
-      // Set as return date
-      if (date > new Date(pickupDate)) {
+      // Setting return date
+      if (pickupDate && date > new Date(pickupDate)) {
+        // Only set return if it's after pickup date
         onReturnChange(dateStr);
       }
+      // If trying to set return before pickup, do nothing (as requested)
     }
   };
 
@@ -140,19 +152,36 @@ export default function DateRangePicker({
   return (
     <div className={`date-range-picker relative ${className}`}>
       {/* Input Display */}
-      <div 
-        className="flex gap-2 cursor-pointer"
-        onClick={() => setShowPicker(!showPicker)}
-      >
+      <div className="flex gap-2">
         <div className="flex-1">
           <label className="block text-xs text-gray-500 mb-1">Pickup date</label>
-          <div className="border rounded px-2 py-1 bg-white">
+          <div 
+            className={`border rounded px-2 py-1 cursor-pointer transition-colors ${
+              showPicker && settingMode === 'pickup'
+                ? 'border-blue-500 bg-blue-50'
+                : 'bg-white hover:bg-gray-50'
+            }`}
+            onClick={() => {
+              setSettingMode('pickup');
+              setShowPicker(true);
+            }}
+          >
             {pickupDate ? formatDate(pickupDate) : 'Select pickup date'}
           </div>
         </div>
         <div className="flex-1">
           <label className="block text-xs text-gray-500 mb-1">Return date</label>
-          <div className="border rounded px-2 py-1 bg-white">
+          <div 
+            className={`border rounded px-2 py-1 cursor-pointer transition-colors ${
+              showPicker && settingMode === 'return'
+                ? 'border-blue-500 bg-blue-50'
+                : 'bg-white hover:bg-gray-50'
+            }`}
+            onClick={() => {
+              setSettingMode('return');
+              setShowPicker(true);
+            }}
+          >
             {returnDate ? formatDate(returnDate) : 'Select return date'}
           </div>
         </div>
@@ -161,6 +190,19 @@ export default function DateRangePicker({
       {/* Calendar Picker */}
       {showPicker && (
         <div className="absolute top-full left-0 z-50 mt-1 bg-white border rounded-lg shadow-lg p-4 min-w-[300px]">
+          {/* Setting Mode Header */}
+          <div className="text-center mb-3 p-2 bg-gray-50 rounded">
+            <div className="text-sm font-medium">
+              Setting {settingMode === 'pickup' ? 'pickup' : 'return'} date
+            </div>
+            <div className="text-xs text-gray-500">
+              {settingMode === 'pickup' 
+                ? 'Click a date to set pickup' 
+                : 'Click a date after pickup to set return'
+              }
+            </div>
+          </div>
+          
           {/* Month Navigation */}
           <div className="flex items-center justify-between mb-3">
             <button

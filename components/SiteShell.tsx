@@ -6,6 +6,8 @@ import { useState } from 'react';
 const NAV = [
   { href: '/', label: 'Home' },
   { href: '/bookings', label: 'Bookings' },
+  { href: '/warehouse', label: 'Warehouse Ops' },
+  { href: '/customers', label: 'Customers' },
   { href: '/inventory', label: 'Inventory' },
   // { href: '/reports', label: 'Reports' }, // future
   // { href: '/settings', label: 'Settings' }, // future

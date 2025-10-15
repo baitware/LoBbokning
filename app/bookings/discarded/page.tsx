@@ -25,7 +25,7 @@ export default async function Page() {
               <div className="font-medium truncate">{b.title || 'Booking'}</div>
               <div className="text-sm text-gray-600 truncate">{b.customer?.name || '—'} • {fmt(b.pickupAt)} → {fmt(b.returnAt)}</div>
             </div>
-            <Link href={`/bookings/${b.id}`} className="text-blue-600 text-sm underline">Re-review →</Link>
+            <Link href={`/bookings/${b.id}/fulfill`} className="text-blue-600 text-sm underline">View Details →</Link>
           </div>
         ))}
       </div>

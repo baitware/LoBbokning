@@ -26,13 +26,61 @@ enum PaymentMethod {
   INVOICE
 }
 
+model Section {
+  id          String      @id @default(cuid())
+  name        String      @unique
+  description String?
+  active      Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  
+  // Relations
+  committees  Committee[]
+  customers   Customer[]
+}
+
+model Committee {
+  id          String    @id @default(cuid())
+  name        String
+  description String?
+  email       String?   @unique  // Email for auto-assignment
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  // Relations
+  sectionId   String
+  section     Section   @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  customers   Customer[]
+  
+  @@unique([sectionId, name]) // Committee names must be unique within a section
+}
+
 model Customer {
   id        String    @id @default(cuid())
   name      String
   email     String    @unique
   phone     String?
-  isStudent Boolean   @default(false) // ← NEW
+  isStudent Boolean   @default(false)
+  
+  // Enhanced customer tracking
+  totalBookings    Int      @default(0)       // Count of all bookings
+  totalRevenue     Int      @default(0)       // Total revenue in cents
+  lastBookingAt    DateTime?                  // When they last made a booking
+  notes            String?                    // Internal notes about customer
+  preferredContact String?                    // 'email', 'phone', 'sms'
+  
+  // Student Union Relations
+  sectionId   String?
+  section     Section?    @relation(fields: [sectionId], references: [id])
+  committeeId String?
+  committee   Committee?  @relation(fields: [committeeId], references: [id])
+  
+  // Timestamps
   createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  
+  // Relations
   bookings  Booking[]
 }
 
@@ -155,12 +203,18 @@ model Booking {
   // Payment information
   paymentMethod PaymentMethod @default(INVOICE)
   depositAmount Int?          // Amount in cents (for card payments)
+  
+  // Return & Damage Tracking
+  returnedAt     DateTime?     // When the booking was marked as fully returned
+  totalDamageCost Int?         // Total damage cost across all lines (in cents)
 
   customerId String?
   customer   Customer? @relation(fields: [customerId], references: [id])
 
-  lines       BookingLine[]
-  allocations Allocation[] // ← NEW
+  lines         BookingLine[]
+  allocations   Allocation[]
+  damageRecords DamageRecord[]
+  accessories   BookingAccessory[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -184,4 +238,57 @@ model BookingLine {
   unitPrice Int?
   vatRate   Int?
   isMapped  Boolean  @default(false)
+  
+  // Return & Damage Tracking
+  qtyReturned    Int      @default(0)     // How many items have been returned
+  isDamaged      Boolean  @default(false) // Whether any items in this line are damaged
+  damageNotes    String?                  // Description of damage
+  damageCost     Int?                     // Cost of damage in cents
+  returnedAt     DateTime?                // When this line was marked as returned
+  
+  // Relations
+  damageRecords  DamageRecord[]
+}
+
+model DamageRecord {
+  id           String      @id @default(cuid())
+  bookingId    String
+  booking      Booking     @relation(fields: [bookingId], references: [id])
+  bookingLineId String?
+  bookingLine  BookingLine? @relation(fields: [bookingLineId], references: [id])
+  
+  damageType   String      // 'lost', 'broken', 'worn', 'other'
+  description  String
+  costCents    Int         // Damage cost in cents
+  isProcessed  Boolean     @default(false) // Legacy: Whether payment has been processed
+  repairStatus String      @default("needs_assessment") // 'needs_assessment', 'repairable', 'needs_repair', 'total_loss', 'repaired'
+  repairNotes  String?     // Notes about repair status or actions taken
+  
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  
+  @@index([bookingId])
+  @@index([repairStatus])
+}
+
+model BookingAccessory {
+  id        String   @id @default(cuid())
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  
+  // Accessory details
+  accessoryId String    // e.g., 'xlr', 'grendosa'
+  name        String    // e.g., 'XLR', 'Grendosa'
+  variant     String?   // e.g., 'yellow', 'green', 'red' (for color variants)
+  qty         Int       @default(0)
+  
+  // Tracking
+  qtyPicked   Int       @default(0)  // How many were picked during pickup
+  qtyReturned Int       @default(0)  // How many were returned
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  @@index([bookingId])
+  @@index([accessoryId])
 }

@@ -23,11 +23,18 @@ export async function POST(_: NextRequest, { params }: { params: { id: string }}
     // Update status to APPROVED
     const b = await prisma.booking.update({
       where: { id },
-      data: { status: BookingStatus.APPROVED }
+      data: { status: BookingStatus.APPROVED },
+      select: { id: true, status: true, customerId: true }
     });
     
     // Create allocations to reserve stock
     await rebuildAllocationsForBooking(id);
+    
+    // Update customer stats when booking is approved
+    if (b.customerId) {
+      const { updateCustomerStats } = await import('@/lib/customer-utils');
+      await updateCustomerStats(b.customerId);
+    }
     
     return NextResponse.json({ ok: true, booking: b });
   } catch (error) {

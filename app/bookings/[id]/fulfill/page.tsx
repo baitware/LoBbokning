@@ -42,13 +42,35 @@ export default async function Page({ params }: { params: { id: string } }) {
   }
   async function setOut() {
     'use server';
-    await prisma.booking.update({ where: { id: params.id }, data: { status: BookingStatus.OUT } });
+    const booking = await prisma.booking.update({ 
+      where: { id: params.id }, 
+      data: { status: BookingStatus.OUT },
+      select: { customerId: true }
+    });
+    
+    // Update customer stats when booking goes OUT
+    if (booking.customerId) {
+      const { updateCustomerStats } = await import('@/lib/customer-utils');
+      await updateCustomerStats(booking.customerId);
+    }
+    
     revalidatePath(`/bookings/${params.id}/fulfill`);
     revalidatePath('/bookings');
   }
   async function setReturned() {
     'use server';
-    await prisma.booking.update({ where: { id: params.id }, data: { status: BookingStatus.RETURNED } });
+    const booking = await prisma.booking.update({ 
+      where: { id: params.id }, 
+      data: { status: BookingStatus.RETURNED },
+      select: { customerId: true }
+    });
+    
+    // Update customer stats when booking is RETURNED
+    if (booking.customerId) {
+      const { updateCustomerStats } = await import('@/lib/customer-utils');
+      await updateCustomerStats(booking.customerId);
+    }
+    
     revalidatePath(`/bookings/${params.id}/fulfill`);
     revalidatePath('/bookings');
   }

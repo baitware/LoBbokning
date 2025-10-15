@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import useSWR from 'swr';
 import { useRouter } from 'next/navigation';
+import { formatDateHuman } from '@/lib/date-format';
 
 const fetcher = (u: string) => fetch(u).then(r => r.json());
 
@@ -56,7 +57,7 @@ export default function CalendarClient() {
       return {
         rangeStart: anchor,
         rangeEnd: addDays(anchor, 1), // day view needs next day as end for API range
-        label: a.toLocaleDateString(),
+        label: formatDateHuman(a),
         daysList: [anchor],
       };
     }
@@ -68,7 +69,7 @@ export default function CalendarClient() {
       return {
         rangeStart: first,
         rangeEnd: addDays(last, 1),
-        label: `${parseYMD(first).toLocaleDateString()} – ${parseYMD(last).toLocaleDateString()}`,
+        label: `${formatDateHuman(first)} – ${formatDateHuman(last)}`,
         daysList: list,
       };
     }
@@ -81,7 +82,7 @@ export default function CalendarClient() {
       return {
         rangeStart: monday,
         rangeEnd: addDays(sunday, 1), // API needs day after Sunday
-        label: `${parseYMD(monday).toLocaleDateString()} – ${parseYMD(sunday).toLocaleDateString()}`,
+        label: `${formatDateHuman(monday)} – ${formatDateHuman(sunday)}`,
         daysList: list,
       };
     }
@@ -260,7 +261,7 @@ export default function CalendarClient() {
               });
               return (
                 <div key={d} className="border rounded-lg p-3">
-                  <div className="font-medium text-sm mb-2">{thisDay.toLocaleDateString()} ({dayBookings.length})</div>
+                  <div className="font-medium text-sm mb-2">{formatDateHuman(thisDay)} ({dayBookings.length})</div>
                   <div className={`space-y-2 overflow-auto pr-1 ${view === 'day' ? 'min-h-[80vh]' : view === '3day' ? 'min-h-[70vh]' : 'min-h-[60vh]'}`}>
                     {dayBookings.length === 0 && <div className="text-xs text-gray-500">No bookings</div>}
                     {dayBookings.map(b => {
@@ -289,7 +290,7 @@ export default function CalendarClient() {
                           <div className="text-sm font-medium truncate">{b.title || 'Booking'}</div>
                           <div className="text-xs text-gray-600 truncate">{b.customer?.name || '—'}</div>
                           <div className="text-[11px] text-gray-500">
-                            {pickupDate.toLocaleDateString()} → {returnDate.toLocaleDateString()}
+                            {formatDateHuman(pickupDate)} → {formatDateHuman(returnDate)}
                           </div>
                         </a>
                       );

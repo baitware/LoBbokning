@@ -15,6 +15,7 @@
 - ✅ Package model (with items, pricing with student/deal support)
 - ✅ Booking model (with all statuses + **payment method support**)
 - ✅ BookingLine model (supports product, package, or free-text)
+- ✅ **BookingAccessory model (separate accessory tracking)**
 - ✅ Allocation model (for stock reservations)
 - ✅ Category model (sound, lighting, bild, access)
 - ✅ **PaymentMethod enum (CARD/INVOICE) with deposit calculation**
@@ -76,9 +77,25 @@
   - Add items/packages functionality
   - ✅ **Deal pricing fixes applied**
   - ✅ **Deposit amount display for card payments**
+- ✅ `/bookings/[id]/pick` - Mobile Picking Interface ⭐ **NEW**
+  - Mobile-optimized picking workflow for warehouse operations
+  - ✅ **Package component visibility with visual grouping**
+  - ✅ **Separate accessories section (not mixed with paid items)**
+  - Item checklist with quantity controls and completion tracking
+  - Add additional items during picking process
+  - Real-time progress tracking and picker assignment
+- ✅ `/bookings/[id]/return` - Return & Damage Tracking ⭐ **NEW**
+  - Return verification with damage tracking capabilities
+  - ✅ **Package components clearly connected under parent packages**
+  - ✅ **Separate accessory tracking section**
+  - Damage cost calculation with repair status management
+  - Automatic deposit deduction (card) vs invoice addition (invoice)
+  - Visual status indicators for return completion
 - ✅ `EditableLinesClient` - Clean separation of Items box and Catalog section
 - ✅ `FulfillmentLinesClient` - With inline SWR fetcher and global mutate
 - ✅ `BookingMetaClient` - With SSR-safe student toggle broadcast + **payment method support**
+- ✅ `MobilePickingClient` - **Package grouping with accessory separation**
+- ✅ `ReturnClient` - **Package visibility with separate accessory tracking**
 
 ### Components ⭐ **NEW ADDITIONS**
 - ✅ `ConfirmButton` - Reusable confirmation wrapper
@@ -86,7 +103,49 @@
 
 ## ✅ RECENTLY COMPLETED (October 2025)
 
-### 🎯 **5 Major UX Improvements Delivered**
+### 🎯 **MAJOR BREAKTHROUGH: Package Handling & Accessory Management System** ⭐ **NEW**
+
+**✅ COMPLETED: Complete Package & Accessory UI/UX Overhaul**
+
+**Problem Solved:** Package components were not clearly visible as connected items, and accessories were mixed with paid booking lines, causing confusion between paid items and included accessories.
+
+**Solution Delivered:**
+
+1. **✅ NEW: Separate Accessory Data Model**
+   - Added `BookingAccessory` model to Prisma schema
+   - Accessories tracked separately from booking lines (no confusion with paid items)
+   - Includes `accessoryId`, `name`, `variant`, `qtyPicked`, `qtyReturned` fields
+   - Database migration applied successfully
+
+2. **✅ ENHANCED: Package Item Visibility (Picking Interface)**
+   - Package items now visually grouped under parent package headers
+   - Purple-themed package sections with clear visual hierarchy
+   - Individual package components indented with connecting dots
+   - Each package shows completion status: "X of Y items complete"
+   - Clear separation between standalone products and package components
+
+3. **✅ NEW: Dedicated Accessory Section (Picking Interface)**
+   - Accessories displayed in separate "Included Accessories" section
+   - No longer mixed with paid booking lines - eliminates confusion
+   - Clean interface with color variants (XLR, 230V cables)
+   - Quantity controls for cables and accessories
+   - Uses new `BookingAccessory` data model (not booking lines)
+
+4. **✅ ENHANCED: Package Component Display (Return Interface)**
+   - Same package grouping applied to return/damage tracking
+   - Package components clearly connected under parent package
+   - Purple-themed headers maintain consistency with picking interface
+   - Individual package items show return progress and damage tracking
+   - Visual status indicators for each component
+
+5. **✅ NEW: Separate Accessory Tracking (Return Interface)**
+   - Dedicated "Returned Accessories" section in return workflow
+   - Tracks accessories independently from main booking lines
+   - Shows picked vs returned quantities with visual status indicators
+   - Proper data persistence using `BookingAccessory` model
+   - No confusion between paid equipment and included accessories
+
+### 🎯 **5 Major UX Improvements Delivered** (Previous Phase)
 
 1. **✅ FIXED: Real-time Price Calculation Updates**
    - Implemented event broadcasting system
@@ -115,18 +174,22 @@
 5. **✅ FIXED: Deal Pricing System**
    - **ROOT CAUSE IDENTIFIED:** Student deal prices missing from database
    - Added `studentDealPrice` fields to Product and Package models
-   - Enhanced `computeLinePrice()` to select correct deal price based on student status
+   - Enhanced `computeLinePrice()` to select correct deal price based to student status
    - Updated seed script to import both normal and student deal prices
    - Deal prices now automatically apply when quantity thresholds are met
    - Fixed on both review and fulfillment pages
 
 ### 🛠️ **Technical Achievements**
-- ✅ **2 Database Migrations Applied:**
+- ✅ **3 Database Migrations Applied:**
   - `add_payment_options` - Payment method and deposit fields
   - `add_student_deal_prices` - Student deal pricing support
+  - `add_booking_accessories` - Separate accessory tracking system
+- ✅ **Enhanced Data Architecture:** Clear separation between paid items and included accessories
+- ✅ **Improved UI Components:** Package grouping with visual hierarchy and accessory separation
 - ✅ **Enhanced Event System:** Real-time UI updates without page refresh
 - ✅ **Type Safety:** All changes maintain TypeScript compatibility
 - ✅ **Comprehensive Testing:** All pricing logic verified with test scripts
+- ✅ **API Integration:** Updated complete-picking and return endpoints for accessory handling
 - ✅ **Build Verification:** All changes compile successfully
 
 ## ⚠️ REQUIRED ACTIONS
@@ -142,90 +205,91 @@
 
 ## 📋 TODO / NEXT STEPS
 
-### 🚀 **High Priority - Revenue & Operations**
+### 🚀 **High Priority - Customer Management & Operational Workflow**
 
-#### Invoice & Payment Processing
-- [ ] **Invoice generation system**
-  - Generate PDF invoices with company branding
-  - Include booking details, line items, and totals
-  - Email invoice to customer automatically
-- [ ] **Payment processing integration**
-  - Stripe/PayPal integration for card payments
-  - Payment status tracking
-  - Automated payment confirmations
+#### Customer Database & Student Union Integration
+- [ ] **Comprehensive customer database**
+  - Store customers with booking history tracking
+  - Automatic customer detection/creation from email bookings
+  - Replace current customer input with database lookup
+  - Integration across create/review/fulfill pages
+- [ ] **Student union sections and committees**
+  - Add sections and committees to customer database
+  - Allow customer assignment to committees
+  - Email-based committee assignment (auto-assign when booking email matches committee email)
+  - Prevent customer record merging for committee-based bookings
 
-#### Contract & Legal Documents
-- [ ] **Rental contract generation**
-  - PDF contract with terms and conditions
-  - Digital signature support
-  - Equipment responsibility clauses
-- [ ] **Insurance and liability handling**
-  - Insurance requirements per booking
-  - Damage reporting system
-  - Security deposit management
+#### Mobile Warehouse Operations ⭐ **PARTIALLY COMPLETE**
+- ✅ **Mobile picking interface** ⭐ **ENHANCED**
+  - ✅ Phone/tablet-friendly picking page for warehouse use
+  - ✅ Checklist for picked items with real-time updates
+  - ✅ Ability to add items during picking process
+  - ✅ **Separate accessories section (no confusion with paid items)**
+  - ✅ **Package component visibility with visual grouping**
+  - [ ] Print final list with contract on backside for customer signature
+- ✅ **Return and damage tracking system** ⭐ **ENHANCED**
+  - ✅ Return page to verify all items returned
+  - ✅ **Package components clearly connected under parent packages**
+  - ✅ **Separate accessory tracking (not mixed with booking lines)**
+  - ✅ Damage tracking with automatic cost calculation
+  - ✅ Card payments: deduct damage costs from deposit amount
+  - ✅ Invoice payments: add damage costs to invoice total
+  - ✅ Damage cost calculation database with repair status management
 
-### 🎯 **Medium Priority - User Experience**
+#### Business Logic Fixes
+- [ ] **Gaffatejp purchase vs rental handling**
+  - Exclude gaffatejp accounts from multi-day billing (these are purchases, not rentals)
+  - Update pricing logic to handle this business rule
 
-#### Enhanced Fulfillment Workflow
-- [ ] **Print functionality**
-  - Print picklist for equipment preparation
-  - Print contracts for signature
-  - QR codes for equipment tracking
-- [ ] **Status progression buttons**
-  - One-click status updates: Approved → Out → Returned
-  - Automated timestamps for equipment handover
-  - Return inspection checklist
+### 🎯 **Medium Priority - Print & Email Integration**
 
-#### Advanced Calendar Features
-- [ ] **Calendar enhancements**
-  - Display booking totals in calendar cells
-  - Color coding by booking status
-  - Drag-and-drop date rescheduling
-  - Availability warnings for popular dates
+#### Print Functionality
+- [ ] **Paper picklist with contract**
+  - Print picklist from fulfillment page (matching current system workflow)
+  - Contract printed on backside for customer signature
+  - Maintain compatibility with existing economy department processes
 
-#### Customer Relationship Management
-- [ ] **Customer database improvements**
-  - Customer autocomplete in booking forms
-  - Customer booking history
-  - Repeat customer discounts
-  - Customer contact preferences
+#### Email Booking System
+- [ ] **Email booking creation tool**
+  - Dummy page for creating and sending email bookings easily
+  - Use JSON files from website source code for packaging reference
+  - Integration with customer database for automatic detection
 
-### 🔧 **Low Priority - Technical Improvements**
+#### Invoice Generation (Economy Department Integration)
+- [ ] **Invoice system matching current format**
+  - Generate invoices identical to current version for economy department compatibility
+  - Route invoices through student union economy department (not direct to customers)
+  - Maintain existing billing workflow
 
-#### Inventory Management
-- [ ] **Advanced inventory features**
-  - Bulk import/export of products
-  - Inventory valuation reports
-  - Equipment maintenance scheduling
-  - Damage tracking and replacement costs
+### 🔧 **Low Priority - Staff Management & Analytics**
 
-#### System Administration
-- [ ] **Authentication and roles**
-  - Staff login system (NextAuth.js)
-  - Role-based access (Admin, Staff, Read-only)
-  - Audit log for important actions
-- [ ] **System monitoring**
-  - Error tracking (Sentry integration)
-  - Performance monitoring
-  - Automated backups
+#### Staff Authentication & Tracking
+- [ ] **Personal login system**
+  - Individual staff logins to track who made changes and picked orders
+  - Ability to assign person to picking in fulfillment page (manual assignment)
+  - Automatic assignment when digital picking interface is used
+  - Staff action audit logs
 
-#### API & Integration
-- [ ] **External integrations**
-  - SendGrid for email notifications
-  - Webhook support for third-party systems
-  - REST API documentation
-  - Mobile app API preparation
-
-### 📊 **Analytics & Reporting**
-- [ ] **Business intelligence**
+#### Business Analytics
+- [ ] **Analytics and reporting (very low priority)**
   - Revenue reports by time period
   - Equipment utilization rates
   - Popular product analysis
   - Customer lifetime value calculations
-- [ ] **Operational reports**
-  - Booking completion rates
-  - Equipment damage frequency
-  - Staff productivity metrics
+
+### 💡 **Future Implementations (Nice-to-Have)**
+
+#### Advanced Warehouse Technology
+- [ ] **Digital hand scanner integration**
+  - Implement picking with digital hand scanner
+  - Requires complete storage system reorganization
+  - Barcode/QR code system for all inventory
+
+#### Website Integration
+- [ ] **Direct inventory-website connection**
+  - Connect inventory database to website for real-time prices and stock
+  - May have hosting limitations depending on deployment method
+  - Requires coordination with website architecture
 
 ## 🐛 KNOWN ISSUES & WORKAROUNDS
 
@@ -296,46 +360,45 @@ prisma/
   products.json               ← Product catalog from website
 ```
 
-## 🎯 IMMEDIATE NEXT STEPS (Priority Order)
+## 🎯 IMMEDIATE NEXT STEPS (Updated Priority Order)
 
-### 🚀 **Phase 1: Revenue Generation (Week 1-2)**
-1. **Invoice System Implementation**
-   - Set up PDF generation library (e.g., `@react-pdf/renderer`)
-   - Create invoice template with company branding
-   - Implement invoice email delivery
-   - **Business Impact:** Enable proper billing workflow
+### 🚀 **Phase 1: Customer Database & Union Integration (Week 1-2)**
+1. **Customer Database Foundation**
+   - Design customer schema with booking history, union sections, and committees
+   - Implement customer CRUD operations and email-based detection
+   - Replace manual customer input across all booking workflows
+   - **Business Impact:** Centralized customer management, automated committee assignment
 
-2. **Payment Processing**
-   - Integrate Stripe for card payments
-   - Link deposit collection to payment method
-   - Add payment status tracking to bookings
-   - **Business Impact:** Collect deposits automatically, reduce no-shows
+2. **Student Union Structure Integration**
+   - Add sections and committees to database schema
+   - Implement email-based committee assignment logic
+   - Ensure committee bookings don't merge customer records
+   - **Business Impact:** Streamlined student union booking process, accurate committee tracking
 
-### 🎯 **Phase 2: Operational Efficiency (Week 3-4)**
-3. **Fulfillment Workflow Enhancement**
-   - Add print functionality for picklists and contracts
-   - Implement one-click status progression (Approved → Out → Returned)
-   - Create equipment return checklist
-   - **Business Impact:** Streamline equipment handover process
+### 🎯 **Phase 2: Mobile Warehouse Operations (Week 3-4)**
+3. **Mobile Picking Interface**
+   - Create tablet/phone-friendly picking page with item checklist
+   - Add ability to include accessories and additional items during picking
+   - Implement contract printing with final item list
+   - **Business Impact:** Efficient warehouse operations, better customer service
 
-4. **Customer Management**
-   - Add customer autocomplete and history
-   - Implement repeat customer recognition
-   - Create customer communication preferences
-   - **Business Impact:** Improve customer service and retention
+4. **Return & Damage System**
+   - Build return verification page with damage tracking
+   - Implement automatic damage cost calculations
+   - Handle deposit deductions (card) vs invoice additions (invoice)
+   - **Business Impact:** Proper damage accountability, automated financial adjustments
 
-### 🔧 **Phase 3: System Maturity (Month 2)**
-5. **Authentication and Security**
-   - Implement staff login system with NextAuth.js
-   - Add role-based access control
-   - Create audit logs for important actions
-   - **Business Impact:** Secure system access and accountability
+### 🔧 **Phase 3: Print & Integration (Month 2)**
+5. **Print & Email Systems**
+   - Add paper picklist printing from fulfillment page
+   - Create email booking generation tool
+   - Build economy department compatible invoice system
+   - **Business Impact:** Maintain existing workflows while adding digital capabilities
 
-6. **Analytics and Reporting**
-   - Build revenue and utilization reports
-   - Add equipment popularity tracking
-   - Create business intelligence dashboard
-   - **Business Impact:** Data-driven business decisions
+6. **Business Logic Fixes**
+   - Update pricing to exclude gaffatejp from multi-day billing
+   - Add staff authentication for audit trails
+   - **Business Impact:** Accurate billing, staff accountability
 
 ## ✅ VERIFICATION CHECKLIST
 
@@ -357,6 +420,12 @@ prisma/
 - [x] **Deal pricing works for students and normal customers** ✅
 - [x] **Date picker validates ranges correctly** ✅
 - [x] **Real-time price updates function properly** ✅
+- [x] **Package components are visually grouped in picking interface** ✅
+- [x] **Accessories are separated from paid items in picking** ✅
+- [x] **Package components are clearly connected in return interface** ✅
+- [x] **Accessories are tracked separately in return workflow** ✅
+- [x] **Mobile picking interface works on phones and tablets** ✅
+- [x] **Return/damage tracking calculates costs correctly** ✅
 
 ## 📝 NOTES
 
@@ -373,18 +442,20 @@ prisma/
 
 ## 🏆 **DEVELOPMENT SUMMARY**
 
-**Current Status:** ✅ **Production Ready for Core Booking Operations**
+**Current Status:** ✅ **Production Ready for Complete Warehouse Operations**
 
-The LoB booking platform now has a robust foundation with all critical booking, pricing, and fulfillment functionality working correctly. The recent enhancements significantly improve user experience and operational efficiency.
+The LoB booking platform now has comprehensive booking management with advanced package handling and mobile warehouse operations. The latest enhancements provide crystal-clear separation between paid items and included accessories, with professional mobile interfaces for picking and return workflows.
 
 **Key Strengths:**
-- ✅ Comprehensive booking management workflow
-- ✅ Accurate pricing with deal support
-- ✅ Real-time UI updates and validation
-- ✅ Payment method integration with deposit handling
-- ✅ Advanced inventory allocation system
+- ✅ Comprehensive booking management workflow with payment method integration
+- ✅ **Advanced package component visibility** - clear visual grouping and connections
+- ✅ **Separate accessory tracking** - eliminates confusion with paid items
+- ✅ **Mobile-optimized warehouse operations** - picking and return interfaces
+- ✅ **Professional damage tracking system** with repair status management
+- ✅ Accurate pricing with deal support and real-time updates
+- ✅ Advanced inventory allocation system with availability checking
 - ✅ Intuitive date selection and calendar interface
 
-**Ready for:** Daily booking operations, equipment fulfillment, pricing calculations, and basic customer management.
+**Ready for:** Complete daily operations including booking creation, equipment picking, return processing, damage tracking, and financial integration with deposits and invoices.
 
-**Next Development Focus:** Revenue generation (invoicing, payments) and operational workflow optimization.
+**Next Development Focus:** Customer database integration, print functionality, and staff authentication systems.

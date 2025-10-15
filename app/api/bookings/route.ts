@@ -2,6 +2,7 @@ export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { findOrCreateCustomer } from '@/lib/customer-utils';
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(()=> ({}));
@@ -28,11 +29,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'return-before-pickup' }, { status: 400 });
   }
 
-  const customer = await prisma.customer.upsert({
-    where: { email: customerEmail },
-    update: { name: customerName ?? undefined, phone: customerPhone ?? undefined },
-    create: { name: customerName || customerEmail, email: customerEmail, phone: customerPhone || null }
-  });
+  // Use our enhanced customer creation function that handles committees and sections
+  const customer = await findOrCreateCustomer(
+    customerEmail,
+    customerName || customerEmail,
+    customerPhone || null
+  );
 
   const booking = await prisma.booking.create({
     data: {

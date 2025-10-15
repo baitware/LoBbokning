@@ -75,6 +75,14 @@ export default async function Page({
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">{booking.title || 'Booking'}</h1>
         <div className="flex flex-wrap items-center gap-2">
+          {booking.status === BookingStatus.OUT && (
+            <Link 
+              href={`/bookings/${booking.id}/return`}
+              className="px-3 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+            >
+              Process Return
+            </Link>
+          )}
           <form action={approve}>
             <button
               className={`px-3 py-2 rounded text-white ${

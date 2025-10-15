@@ -4,6 +4,18 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toDate } from '@/lib/date';
 import DateRangePicker from '@/components/DateRangePicker';
+import CustomerSearch from '@/components/CustomerSearch';
+
+interface Customer {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string | null;
+  isStudent: boolean;
+  _count: {
+    bookings: number;
+  };
+}
 
 export default function BookingMetaClient({
   bookingId,
@@ -16,7 +28,7 @@ export default function BookingMetaClient({
   depositAmount,
 }:{
   bookingId: string;
-  customer?: { name?:string|null; email?:string|null; phone?:string|null; isStudent?: boolean } | null;
+  customer?: { id: string; name?:string|null; email?:string|null; phone?:string|null; isStudent?: boolean; _count?: { bookings: number } } | null;
   pickupAt: string;
   returnAt: string;
   notesCustomer?: string | null;
@@ -27,6 +39,18 @@ export default function BookingMetaClient({
   const r = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string|undefined>();
+
+  // Convert customer to the format expected by CustomerSearch
+  const initialCustomer: Customer | null = customer ? {
+    id: customer.id,
+    name: customer.name || '',
+    email: customer.email || '',
+    phone: customer.phone,
+    isStudent: customer.isStudent || false,
+    _count: customer._count || { bookings: 0 }
+  } : null;
+
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(initialCustomer);
 
   // helpers to prefill date-only from DateTime
   function toDateInput(s?: string) {
@@ -40,10 +64,6 @@ export default function BookingMetaClient({
 
   const [form, setForm] = useState({
     title: title||'',
-    customerName: customer?.name||'',
-    customerEmail: customer?.email||'',
-    customerPhone: customer?.phone||'',
-    isStudent: !!customer?.isStudent,  // ← NEW
     pickupDate: toDate(pickupAt),
     returnDate: toDate(returnAt),
     notesCustomer: notesCustomer||'',
@@ -138,20 +158,25 @@ export default function BookingMetaClient({
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    setErr(undefined);
+    if (busy) return;
+    
+    if (!selectedCustomer) {
+      setErr('Please select a customer');
+      return;
+    }
+
     setBusy(true);
+    setErr(undefined);
+    
     const res = await fetch(`/api/bookings/${bookingId}/meta`, {
-      method:'PATCH',
-      headers:{'Content-Type':'application/json'},
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        title:form.title,
-        customerName:form.customerName,
-        customerEmail:form.customerEmail,
-        customerPhone:form.customerPhone,
-        isStudent: form.isStudent,
-        pickupDate:form.pickupDate,
-        returnDate:form.returnDate,
-        notesCustomer:form.notesCustomer,
+        title: form.title,
+        customerId: selectedCustomer.id,
+        pickupDate: form.pickupDate,
+        returnDate: form.returnDate,
+        notesCustomer: form.notesCustomer,
         paymentMethod: form.paymentMethod,
       })
     });
@@ -166,27 +191,19 @@ export default function BookingMetaClient({
       {/* Customer */}
       <section className="bg-white rounded-xl shadow p-4 space-y-2">
         <h2 className="font-bold">Customer</h2>
-        <div>
-          <label className="text-xs">Name</label>
-          <input value={form.customerName} onChange={e=>set('customerName', e.target.value)} className="border rounded px-2 py-1 w-full" />
-        </div>
-        <div>
-          <label className="text-xs">Email</label>
-          <input type="email" value={form.customerEmail} onChange={e=>set('customerEmail', e.target.value)} className="border rounded px-2 py-1 w-full" />
-        </div>
-        <div>
-          <label className="text-xs">Phone</label>
-          <input value={form.customerPhone} onChange={e=>set('customerPhone', e.target.value)} className="border rounded px-2 py-1 w-full" />
-        </div>
-        <div className="flex items-center gap-2 mt-1">
-          <input
-            id="isStudent"
-            type="checkbox"
-            checked={form.isStudent}
-            onChange={e => { set('isStudent', e.target.checked); broadcastStudent(e.target.checked); }}
-          />
-          <label htmlFor="isStudent" className="text-sm">Student</label>
-        </div>
+        <CustomerSearch 
+          selectedCustomer={selectedCustomer}
+          onCustomerSelect={(customer) => {
+            setSelectedCustomer(customer);
+            if (customer) {
+              broadcastStudent(customer.isStudent);
+            }
+          }}
+          onCustomerCreate={(customer) => {
+            // Customer was created, we can optionally show a success message
+            console.log('New customer created:', customer);
+          }}
+        />
       </section>
 
       {/* Dates */}
