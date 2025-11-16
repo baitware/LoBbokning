@@ -192,7 +192,7 @@ export default async function PickingListPage() {
                       </Link>
                       
                       <Link
-                        href={`/bookings/${booking.id}/fulfill`}
+                        href={`/bookings/${booking.id}/prep`}
                         className="text-xs text-gray-500 hover:text-gray-700"
                       >
                         View Details
@@ -223,7 +223,7 @@ export default async function PickingListPage() {
                       {booking.customer!.name}
                     </div>
                     <Link
-                      href={`/bookings/${booking.id}/fulfill`}
+                      href={`/bookings/${booking.id}/prep`}
                       className="text-xs text-blue-600 hover:text-blue-800"
                     >
                       View →

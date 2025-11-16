@@ -175,84 +175,97 @@ export default function SectionsCommitteesClient() {
     }
   }
 
-  if (error) return <div className="text-red-600">Failed to load sections</div>
-  if (!sections) return <div>Loading...</div>
+  if (error) {
+    return (
+      <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        Failed to load sections.
+      </div>
+    )
+  }
+  if (!sections) {
+    return (
+      <div className="rounded-2xl border border-gray-200 bg-white p-4 text-sm text-gray-500 shadow-sm">
+        Loading organization data…
+      </div>
+    )
+  }
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h2 className="text-xl font-bold">Organization Management</h2>
-          <p className="text-gray-600 text-sm">Create and manage student union sections and committees</p>
+    <div className="space-y-5">
+      <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold text-gray-900">Organization management</h2>
+            <p className="text-sm text-gray-500">Sections drive automatic student assignments.</p>
+          </div>
+          <div className="ml-auto flex flex-wrap gap-2">
+            <button
+              onClick={() => setShowSectionForm(true)}
+              className="inline-flex items-center rounded-full bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              New section
+            </button>
+            <button
+              onClick={() => setShowCommitteeForm(true)}
+              className="inline-flex items-center rounded-full border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:border-gray-400"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              New committee
+            </button>
+          </div>
         </div>
-        <div className="flex items-center space-x-3">
-          <button
-            onClick={() => setShowSectionForm(true)}
-            className="bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600 inline-flex items-center space-x-2"
-          >
-            <Plus className="h-4 w-4" />
-            <span>New Section</span>
-          </button>
-          <button
-            onClick={() => setShowCommitteeForm(true)}
-            className="bg-green-500 text-white px-4 py-2 rounded-md hover:bg-green-600 inline-flex items-center space-x-2"
-          >
-            <Plus className="h-4 w-4" />
-            <span>New Committee</span>
-          </button>
-        </div>
-      </div>
+      </section>
 
       {/* Section Form Modal */}
       {showSectionForm && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-lg w-full max-w-md">
-            <h2 className="text-lg font-semibold mb-4">
-              {editingSection ? 'Edit Section' : 'New Section'}
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-xl">
+            <h2 className="text-lg font-semibold text-gray-900">
+              {editingSection ? 'Edit section' : 'New section'}
             </h2>
-            <form onSubmit={handleSectionSubmit} className="space-y-4">
+            <form onSubmit={handleSectionSubmit} className="mt-4 space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">Name</label>
+                <label className="text-sm font-medium text-gray-700">Name</label>
                 <input
                   type="text"
                   value={sectionForm.name}
                   onChange={(e) => setSectionForm({ ...sectionForm, name: e.target.value })}
-                  className="w-full border rounded-md px-3 py-2"
+                  className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
                   required
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Description</label>
+                <label className="text-sm font-medium text-gray-700">Description</label>
                 <textarea
                   value={sectionForm.description}
                   onChange={(e) => setSectionForm({ ...sectionForm, description: e.target.value })}
-                  className="w-full border rounded-md px-3 py-2"
+                  className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
                   rows={3}
                 />
               </div>
-              <div className="flex items-center">
+              <label className="flex items-center gap-2 text-sm text-gray-700">
                 <input
                   type="checkbox"
-                  id="sectionActive"
                   checked={sectionForm.active}
                   onChange={(e) => setSectionForm({ ...sectionForm, active: e.target.checked })}
-                  className="mr-2"
+                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                 />
-                <label htmlFor="sectionActive" className="text-sm font-medium">Active</label>
-              </div>
-              <div className="flex justify-end space-x-2">
+                Active
+              </label>
+              <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={resetSectionForm}
-                  className="px-4 py-2 border rounded-md hover:bg-gray-50"
+                  className="inline-flex items-center rounded-full border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:border-gray-400"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600"
+                  className="inline-flex items-center rounded-full bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700"
                 >
-                  {editingSection ? 'Update' : 'Create'}
+                  {editingSection ? 'Update section' : 'Create section'}
                 </button>
               </div>
             </form>
@@ -262,22 +275,22 @@ export default function SectionsCommitteesClient() {
 
       {/* Committee Form Modal */}
       {showCommitteeForm && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-lg w-full max-w-md">
-            <h2 className="text-lg font-semibold mb-4">
-              {editingCommittee ? 'Edit Committee' : 'New Committee'}
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-xl">
+            <h2 className="text-lg font-semibold text-gray-900">
+              {editingCommittee ? 'Edit committee' : 'New committee'}
             </h2>
-            <form onSubmit={handleCommitteeSubmit} className="space-y-4">
+            <form onSubmit={handleCommitteeSubmit} className="mt-4 space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">Section</label>
+                <label className="text-sm font-medium text-gray-700">Section</label>
                 <select
                   value={committeeForm.sectionId}
                   onChange={(e) => setCommitteeForm({ ...committeeForm, sectionId: e.target.value })}
-                  className="w-full border rounded-md px-3 py-2"
+                  className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
                   required
                 >
                   <option value="">Select a section</option>
-                  {sections?.filter(s => s.active).map(section => (
+                  {sections.filter((s) => s.active).map((section) => (
                     <option key={section.id} value={section.id}>
                       {section.name}
                     </option>
@@ -285,57 +298,56 @@ export default function SectionsCommitteesClient() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Name</label>
+                <label className="text-sm font-medium text-gray-700">Name</label>
                 <input
                   type="text"
                   value={committeeForm.name}
                   onChange={(e) => setCommitteeForm({ ...committeeForm, name: e.target.value })}
-                  className="w-full border rounded-md px-3 py-2"
+                  className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
                   required
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Email (for auto-assignment)</label>
+                <label className="text-sm font-medium text-gray-700">Email (for auto-assignment)</label>
                 <input
                   type="email"
                   value={committeeForm.email}
                   onChange={(e) => setCommitteeForm({ ...committeeForm, email: e.target.value })}
-                  className="w-full border rounded-md px-3 py-2"
+                  className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
                   placeholder="committee@example.com"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Description</label>
+                <label className="text-sm font-medium text-gray-700">Description</label>
                 <textarea
                   value={committeeForm.description}
                   onChange={(e) => setCommitteeForm({ ...committeeForm, description: e.target.value })}
-                  className="w-full border rounded-md px-3 py-2"
+                  className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
                   rows={3}
                 />
               </div>
-              <div className="flex items-center">
+              <label className="flex items-center gap-2 text-sm text-gray-700">
                 <input
                   type="checkbox"
-                  id="committeeActive"
                   checked={committeeForm.active}
                   onChange={(e) => setCommitteeForm({ ...committeeForm, active: e.target.checked })}
-                  className="mr-2"
+                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                 />
-                <label htmlFor="committeeActive" className="text-sm font-medium">Active</label>
-              </div>
-              <div className="flex justify-end space-x-2">
+                Active
+              </label>
+              <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={resetCommitteeForm}
-                  className="px-4 py-2 border rounded-md hover:bg-gray-50"
+                  className="inline-flex items-center rounded-full border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:border-gray-400"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600"
+                  className="inline-flex items-center rounded-full bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700"
                 >
-                  {editingCommittee ? 'Update' : 'Create'}
+                  {editingCommittee ? 'Update committee' : 'Create committee'}
                 </button>
               </div>
             </form>
@@ -345,88 +357,99 @@ export default function SectionsCommitteesClient() {
 
       {/* Sections List */}
       <div className="space-y-4">
-        {sections.map(section => (
-          <div key={section.id} className="border rounded-lg p-4">
-            <div className="flex justify-between items-start mb-3">
-              <div>
-                <h3 className="text-lg font-semibold flex items-center space-x-2">
-                  <span>{section.name}</span>
+        {sections.map((section) => (
+          <article key={section.id} className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+            <div className="flex flex-wrap items-start gap-3">
+              <div className="flex-1 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-lg font-semibold text-gray-900">{section.name}</h3>
                   {!section.active && (
-                    <span className="text-xs bg-gray-200 text-gray-600 px-2 py-1 rounded">Inactive</span>
+                    <span className="rounded-full border border-gray-200 px-2 py-0.5 text-xs text-gray-600">
+                      Inactive
+                    </span>
                   )}
-                </h3>
+                </div>
                 {section.description && (
-                  <p className="text-gray-600 text-sm mt-1">{section.description}</p>
+                  <p className="text-sm text-gray-600">{section.description}</p>
                 )}
-                <div className="flex items-center space-x-4 text-sm text-gray-500 mt-2">
-                  <span className="flex items-center space-x-1">
-                    <Users className="h-4 w-4" />
-                    <span>{section._count.customers} customers</span>
+                <div className="flex flex-wrap gap-4 text-xs text-gray-500">
+                  <span className="inline-flex items-center gap-1">
+                    <Users className="h-4 w-4 text-gray-400" />
+                    {section._count.customers} customers
                   </span>
                   <span>{section._count.committees} committees</span>
                 </div>
               </div>
-              <div className="flex space-x-2">
+              <div className="flex gap-2">
                 <button
                   onClick={() => handleEditSection(section)}
-                  className="text-blue-600 hover:text-blue-800"
+                  className="inline-flex items-center rounded-full border border-gray-200 px-3 py-1 text-xs font-medium text-gray-700 hover:border-gray-300"
                 >
-                  <Edit2 className="h-4 w-4" />
+                  <Edit2 className="mr-1 h-3.5 w-3.5" />
+                  Edit
                 </button>
                 <button
                   onClick={() => handleDeleteSection(section)}
-                  className="text-red-600 hover:text-red-800"
+                  className="inline-flex items-center rounded-full border border-red-200 px-3 py-1 text-xs font-medium text-red-600 hover:border-red-300"
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <Trash2 className="mr-1 h-3.5 w-3.5" />
+                  Remove
                 </button>
               </div>
             </div>
 
-            {/* Committees in this section */}
             {section.committees.length > 0 && (
-              <div className="ml-4 space-y-2">
-                <h4 className="font-medium text-sm text-gray-700">Committees:</h4>
-                {section.committees.map(committee => (
-                  <div key={committee.id} className="flex justify-between items-center bg-gray-50 rounded p-2">
-                    <div>
-                      <div className="flex items-center space-x-2">
-                        <span className="font-medium">{committee.name}</span>
-                        {!committee.active && (
-                          <span className="text-xs bg-gray-200 text-gray-600 px-2 py-1 rounded">Inactive</span>
+              <div className="mt-4 space-y-2">
+                <h4 className="text-sm font-semibold text-gray-700">Committees</h4>
+                <div className="space-y-2">
+                  {section.committees.map((committee) => (
+                    <div
+                      key={committee.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-100 bg-gray-50 px-3 py-2"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-medium text-gray-900">{committee.name}</span>
+                          {!committee.active && (
+                            <span className="rounded-full border border-gray-200 px-2 py-0.5 text-[10px] text-gray-600">
+                              Inactive
+                            </span>
+                          )}
+                          {committee.email && (
+                            <span className="inline-flex items-center gap-1 text-[11px] text-blue-600">
+                              <Mail className="h-3 w-3" />
+                              {committee.email}
+                            </span>
+                          )}
+                        </div>
+                        {committee.description && (
+                          <p className="text-xs text-gray-500">{committee.description}</p>
                         )}
-                        {committee.email && (
-                          <span className="flex items-center space-x-1 text-xs text-blue-600">
-                            <Mail className="h-3 w-3" />
-                            <span>{committee.email}</span>
-                          </span>
+                        {committee._count && (
+                          <p className="text-[11px] text-gray-500">
+                            {committee._count.customers} customers
+                          </p>
                         )}
                       </div>
-                      {committee.description && (
-                        <p className="text-xs text-gray-600 mt-1">{committee.description}</p>
-                      )}
-                      {committee._count && (
-                        <p className="text-xs text-gray-500">{committee._count.customers} customers</p>
-                      )}
-                    </div>
-                    <div className="flex space-x-2">
                       <button
                         onClick={() => handleEditCommittee(committee)}
-                        className="text-blue-600 hover:text-blue-800"
+                        className="inline-flex items-center rounded-full border border-gray-200 px-3 py-1 text-xs font-medium text-gray-700 hover:border-gray-300"
                       >
-                        <Edit2 className="h-3 w-3" />
+                        <Edit2 className="mr-1 h-3 w-3" />
+                        Edit
                       </button>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             )}
-          </div>
+          </article>
         ))}
       </div>
 
       {sections.length === 0 && (
-        <div className="text-center py-12 text-gray-500">
-          <p>No sections created yet. Click "New Section" to get started.</p>
+        <div className="rounded-2xl border border-dashed border-gray-300 bg-gray-50 p-8 text-center text-sm text-gray-500">
+          No sections created yet. Start by adding one above.
         </div>
       )}
     </div>

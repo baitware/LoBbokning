@@ -52,6 +52,10 @@ export default async function MobilePickingPage({ params }: { params: { id: stri
     notFound();
   }
 
+  if (!booking.customer) {
+    notFound();
+  }
+
   // Allow picking for approved bookings and those already out (for re-picking)
   if (booking.status !== BookingStatus.APPROVED && booking.status !== BookingStatus.OUT) {
     return (
@@ -68,10 +72,10 @@ export default async function MobilePickingPage({ params }: { params: { id: stri
           </div>
           <div className="space-y-2">
             <Link 
-              href={`/bookings/${booking.id}/fulfill`}
+              href={`/bookings/${booking.id}/prep`}
               className="block px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
             >
-              Go to Fulfillment
+              Go to Preparation
             </Link>
             <Link 
               href="/bookings"
@@ -85,9 +89,16 @@ export default async function MobilePickingPage({ params }: { params: { id: stri
     );
   }
 
+  const normalizedBooking = {
+    ...booking,
+    customer: booking.customer,
+    pickupAt: booking.pickupAt ? booking.pickupAt.toISOString() : '',
+    returnAt: booking.returnAt ? booking.returnAt.toISOString() : '',
+  } satisfies Parameters<typeof MobilePickingClient>[0]['booking'];
+
   return (
     <div className="min-h-screen bg-gray-50">
-      <MobilePickingClient booking={booking} />
+      <MobilePickingClient booking={normalizedBooking} />
     </div>
   );
 }

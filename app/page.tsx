@@ -1,98 +1,111 @@
 import Link from 'next/link';
 
+const sections = [
+  {
+    href: '/bookings',
+    title: 'Bookings',
+    summary: 'Calendar, approvals, pricing, and day-to-day changes live here.',
+    details: 'Jump in to adjust dates, approve requests, or keep tabs on what is out.',
+    eyebrow: 'Scheduling hub',
+  },
+  {
+    href: '/customers',
+    title: 'Customers',
+    summary: 'Searchable database with booking history and student union links.',
+    details: 'Keep contact info tidy and see who belongs to which committee.',
+    eyebrow: 'People',
+  },
+  {
+    href: '/inventory',
+    title: 'Inventory',
+    summary: 'Product catalog, packages, and current availability.',
+    details: 'Update stock counts, pricing, and storage notes in one place.',
+    eyebrow: 'Gear',
+  },
+  {
+    href: '/warehouse',
+    title: 'Warehouse operations',
+    summary: 'Picking queue, returns, and damage tracking.',
+    details: 'Follow what should be prepped today and what is coming back.',
+    eyebrow: 'Floor view',
+  },
+];
+
+const highlights = [
+  { label: 'Pickups today', value: '3' },
+  { label: 'Returns waiting', value: '2' },
+  { label: 'Items flagged', value: '1 damage report' },
+];
+
+const updates = [
+  'Preparation view now handles accessories directly.',
+  'Damage dashboard shows monthly charge totals.',
+  'Customer auto-assignment cleaned up for section/committee emails.',
+];
+
 export default function Home() {
-  const cards = [
-    {
-      href: '/bookings',
-      title: 'Bookings',
-      desc: 'Calendar view, advanced booking management, real-time pricing, payment methods, and approval workflow.',
-      icon: '📅',
-      features: ['Calendar Views', 'Real-time Pricing', 'Payment Processing', 'Approval Workflow']
-    },
-    {
-      href: '/customers',
-      title: 'Customers',
-      desc: 'Customer database with booking history, search functionality, student union management, and relationship tracking.',
-      icon: '👥',
-      features: ['Customer Database', 'Booking History', 'Search & Filter', 'Student Union Integration']
-    },
-    {
-      href: '/inventory',
-      title: 'Inventory',
-      desc: 'Product catalog, package management, stock tracking, pricing with student deals, and availability monitoring.',
-      icon: '📦',
-      features: ['Product Catalog', 'Package Management', 'Stock Tracking', 'Deal Pricing']
-    },
-    // Picking queue for warehouse operations
-        // Warehouse operations for equipment management
-    {
-      href: '/warehouse', 
-      title: 'Warehouse Operations', 
-      desc: 'Equipment pickup and return management with mobile-friendly interface.',
-      icon: '🏭'
-    },
-    // Future:
-    // { href: '/reports', title: 'Reports', desc: 'Export summaries & utilization.' },
-  ];
-
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">LoB Booking Console</h1>
-      <p className="text-gray-600 text-sm">Professional booking management system for Ljud & Bild student union. Use the ☰ menu (top-left) for quick navigation.</p>
+    <div className="space-y-8 transition-colors">
+      <section className="space-y-3">
+        <p className="text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">Ljud & Bild</p>
+        <h1 className="text-3xl font-semibold tracking-tight text-gray-900 dark:text-gray-50">Booking Console</h1>
+        <p className="text-base text-gray-600 dark:text-gray-300 max-w-2xl">
+          The tools we use every week—nothing more, nothing less. Start with the section you need,
+          or use the menu to jump straight to today’s work.
+        </p>
+      </section>
 
-      {/* System Status */}
-      <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-        <div className="flex items-center space-x-2 mb-2">
-          <span className="text-green-600">✓</span>
-          <span className="font-medium text-green-800">System Status: Operational</span>
+      <section className="rounded-xl border bg-white shadow-sm divide-y dark:divide-gray-800 dark:border-gray-700 dark:bg-gray-800">
+        <div className="px-6 py-4">
+          <p className="text-sm font-medium text-gray-700 dark:text-gray-200">Today at a glance</p>
         </div>
-        <div className="text-sm text-green-700">
-          Customer database, booking management, inventory tracking, and payment processing are all active.
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {cards.map(c => (
-          <Link key={c.href} href={c.href} className="group">
-            <div className="bg-white rounded-xl shadow p-6 border group-hover:border-blue-500 group-hover:shadow-lg transition-all duration-200">
-              <div className="flex items-center space-x-3 mb-3">
-                <span className="text-2xl">{c.icon}</span>
-                <div className="text-xl font-semibold">{c.title}</div>
-              </div>
-              <div className="text-gray-600 text-sm mb-4">{c.desc}</div>
-              
-              {c.features && (
-                <div className="mb-4">
-                  <div className="grid grid-cols-2 gap-1">
-                    {c.features.map((feature, idx) => (
-                      <div key={idx} className="text-xs text-blue-600 bg-blue-50 rounded px-2 py-1">
-                        {feature}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-              
-              <div className="text-blue-600 text-sm font-medium group-hover:text-blue-700">
-                Open →
-              </div>
+        <dl className="grid grid-cols-1 gap-y-4 px-6 py-4 sm:grid-cols-3 border-t text-sm text-gray-700 dark:border-gray-700 dark:text-gray-200">
+          {highlights.map((item) => (
+            <div key={item.label} className="space-y-1">
+              <dt className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">{item.label}</dt>
+              <dd className="text-lg font-semibold text-gray-900 dark:text-gray-50">{item.value}</dd>
             </div>
+          ))}
+        </dl>
+      </section>
+
+      <section className="grid gap-4 md:grid-cols-2">
+        {sections.map((section) => (
+          <Link
+            key={section.href}
+            href={section.href}
+            className="group rounded-xl border bg-white px-5 py-4 shadow-sm transition hover:border-blue-400 hover:shadow dark:border-gray-700 dark:bg-gray-800"
+          >
+            <p className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">{section.eyebrow}</p>
+            <h2 className="mt-1 text-xl font-semibold text-gray-900 dark:text-gray-50">{section.title}</h2>
+            <p className="mt-2 text-sm text-gray-700 dark:text-gray-200">{section.summary}</p>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{section.details}</p>
+            <span className="mt-4 inline-flex items-center text-sm font-medium text-blue-600 group-hover:text-blue-700 dark:text-blue-300 dark:group-hover:text-blue-200">
+              Open section
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                className="ml-1 h-4 w-4 stroke-current"
+                strokeWidth={1.5}
+              >
+                <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
           </Link>
         ))}
-      </div>
+      </section>
 
-      {/* Recent Updates */}
-      <div className="bg-blue-50 rounded-lg p-4 mt-8">
-        <h3 className="font-medium text-blue-800 mb-2">Recent Updates</h3>
-        <div className="text-sm text-blue-700 space-y-1">
-          <div>✓ Centralized warehouse operations with return tracking</div>
-          <div>✓ Enhanced mobile picking with accessories management</div>
-          <div>✓ Enhanced customer database with booking history and search</div>
-          <div>✓ Student union sections & committees with email-based assignment</div>
-          <div>✓ Real-time pricing updates and deal calculations</div>
-          <div>✓ Payment method integration with deposit handling</div>
-        </div>
-      </div>
+      <section className="rounded-xl border bg-gray-50 px-5 py-4 dark:border-gray-700 dark:bg-gray-800">
+        <h3 className="text-sm font-medium text-gray-800 dark:text-gray-100">Recent adjustments</h3>
+        <ul className="mt-3 space-y-2 text-sm text-gray-700 dark:text-gray-200">
+          {updates.map((update, idx) => (
+            <li key={idx} className="flex items-start gap-2">
+              <span className="mt-1 h-1.5 w-1.5 rounded-full bg-gray-400 dark:bg-gray-500" />
+              <span>{update}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { BookingStatus } from '@prisma/client';
 import ConfirmButton from '@/components/ConfirmButton';
 import BookingMetaClient from './BookingMetaClient';
 import EditableLinesClient from './EditableLinesClient';
+import { formatDateHuman } from '@/lib/date-format';
 
 export const runtime = 'nodejs';
 
@@ -69,24 +70,38 @@ export default async function Page({
   }
   // ------------------------------------
 
+  const statusLabel = booking.status.toLowerCase();
+  const summary = [
+    { label: 'Pickup', value: formatDateHuman(booking.pickupAt!) },
+    { label: 'Return', value: formatDateHuman(booking.returnAt!) },
+    { label: 'Customer', value: booking.customer?.name || '—' },
+    { label: 'Payment', value: booking.paymentMethod || '—' },
+  ];
+
   return (
-    <div className="p-6 space-y-6">
-      {/* Header + actions */}
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">{booking.title || 'Booking'}</h1>
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="space-y-8 px-6 py-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <Link
+          href="/bookings"
+          className="inline-flex items-center rounded-full border px-4 py-2 text-sm font-medium text-gray-700 hover:border-gray-400"
+        >
+          Back to calendar
+        </Link>
+        <h1 className="text-3xl font-semibold text-gray-900">{booking.title || 'Booking'}</h1>
+        <span className="rounded-full border px-3 py-1 text-sm capitalize text-gray-700">{statusLabel}</span>
+        <div className="ml-auto flex flex-wrap gap-2 text-sm">
           {booking.status === BookingStatus.OUT && (
-            <Link 
+            <Link
               href={`/bookings/${booking.id}/return`}
-              className="px-3 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+              className="inline-flex items-center rounded-full bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
             >
-              Process Return
+              Process return
             </Link>
           )}
           <form action={approve}>
             <button
-              className={`px-3 py-2 rounded text-white ${
-                blocked ? 'bg-gray-400 cursor-not-allowed' : 'bg-green-600'
+              className={`inline-flex items-center rounded-full px-4 py-2 font-medium text-white ${
+                blocked ? 'bg-gray-400 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700'
               }`}
               disabled={blocked}
             >
@@ -94,11 +109,10 @@ export default async function Page({
             </button>
           </form>
           <form action={decline}>
-            <button className="px-3 py-2 bg-red-600 text-white rounded">Decline</button>
+            <button className="inline-flex items-center rounded-full bg-red-600 px-4 py-2 font-medium text-white hover:bg-red-700">
+              Decline
+            </button>
           </form>
-          <Link href="/bookings" className="px-3 py-2 bg-gray-100 rounded border">
-            Back
-          </Link>
           <ConfirmButton
             confirmText="Delete this booking and all its lines? This cannot be undone."
             onConfirm={async () => {
@@ -106,37 +120,46 @@ export default async function Page({
               await removeBooking();
             }}
           >
-            <span className="px-3 py-2 bg-red-50 text-red-700 border border-red-200 rounded cursor-pointer">
+            <span className="inline-flex items-center rounded-full border border-red-200 px-4 py-2 font-medium text-red-700 hover:border-red-400">
               Delete
             </span>
           </ConfirmButton>
         </div>
       </div>
 
-      {/* Availability warning (when Approve was blocked) */}
+      <section className="rounded-xl border bg-white px-5 py-4 shadow-sm">
+        <dl className="grid grid-cols-1 gap-4 text-sm text-gray-700 sm:grid-cols-4">
+          {summary.map((item) => (
+            <div key={item.label} className="space-y-1">
+              <dt className="text-xs uppercase tracking-wide text-gray-500">{item.label}</dt>
+              <dd className="text-base font-semibold text-gray-900">{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
       {searchParams?.warn === 'availability' && (
-        <div className="p-3 bg-yellow-50 border border-yellow-200 text-yellow-800 rounded text-sm">
-          Availability issues detected. Review the list below or click <strong>Approve anyway</strong> to override.
+        <div className="rounded-xl border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800">
+          Availability issues detected. Review the list below or approve anyway to override.
         </div>
       )}
 
-      {/* Availability card */}
-      <section className="bg-white rounded-xl shadow p-4">
-        <h2 className="font-bold mb-2">Availability</h2>
-        {availability.issues.length === 0 ? (
-          <div className="text-green-700">Ready ✔</div>
-        ) : (
-          <ul className="list-disc ml-5 text-red-700">
-            {availability.issues.map((i, idx) => (
+      <section className="rounded-xl border bg-white px-5 py-4 shadow-sm">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-gray-900">Availability</h2>
+          {availability.issues.length === 0 && <span className="text-sm text-green-600">Ready</span>}
+        </div>
+        {availability.issues.length > 0 && (
+          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-red-700">
+            {availability.issues.map((issue, idx) => (
               <li key={idx}>
-                {i.label}: need {i.need}, have {i.have}
+                {issue.label}: need {issue.need}, have {issue.have}
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      {/* Editable meta (customer, dates, title, notes) */}
       <BookingMetaClient
         bookingId={booking.id}
         customer={booking.customer}
@@ -148,7 +171,6 @@ export default async function Page({
         depositAmount={booking.depositAmount}
       />
 
-      {/* Editable lines (items table + footer total) */}
       <EditableLinesClient bookingId={booking.id} />
     </div>
   );

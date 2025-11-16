@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ProductType } from '@prisma/client';
 import ConfirmButton from '@/components/ConfirmButton';
@@ -28,6 +28,8 @@ type Pkg = {
 };
 
 const STORAGE_OPTS = ['Verkstan', 'Uthyrningen', 'Lilla', 'Buren'] as const;
+const TAB_STORAGE_KEY = 'inventory-tab';
+const CAT_STORAGE_KEY = 'inventory-category';
 
 export default function InventoryClient({
   categories,
@@ -39,9 +41,39 @@ export default function InventoryClient({
   packages: Pkg[];
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<'items' | 'packages'>('items');
-  const [catTab, setCatTab] = useState<string>(categories[0]?.slug || 'uncategorized');
+  const [tab, setTab] = useState<'items' | 'packages'>(() => {
+    if (typeof window === 'undefined') return 'items';
+    const saved = window.localStorage.getItem(TAB_STORAGE_KEY);
+    return saved === 'packages' ? 'packages' : 'items';
+  });
+  const [catTab, setCatTab] = useState<string>(() => {
+    const fallback = categories[0]?.slug || 'uncategorized';
+    if (typeof window === 'undefined') return fallback;
+    const saved = window.localStorage.getItem(CAT_STORAGE_KEY);
+    const isValid =
+      !!saved &&
+      (saved === 'uncategorized' || categories.some((cat) => cat.slug === saved));
+    return isValid ? (saved as string) : fallback;
+  });
   const [q, setQ] = useState('');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.localStorage.setItem(TAB_STORAGE_KEY, tab);
+  }, [tab]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.localStorage.setItem(CAT_STORAGE_KEY, catTab);
+  }, [catTab]);
+
+  useEffect(() => {
+    const valid =
+      catTab === 'uncategorized' || categories.some((cat) => cat.slug === catTab);
+    if (!valid) {
+      setCatTab(categories[0]?.slug || 'uncategorized');
+    }
+  }, [categories, catTab]);
 
 
   const byCat = useMemo(() => {
@@ -65,85 +97,105 @@ export default function InventoryClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Inventory</h1>
-        <div className="flex gap-2">
-          <button
-            className={`px-3 py-2 rounded border ${tab === 'items' ? 'bg-gray-900 text-white' : 'bg-white'}`}
-            onClick={() => setTab('items')}
-          >
-            Items
-          </button>
-          <button
-            className={`px-3 py-2 rounded border ${tab === 'packages' ? 'bg-gray-900 text-white' : 'bg-white'}`}
-            onClick={() => setTab('packages')}
-          >
-            Packages
-          </button>
+      <section className="space-y-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-3xl font-semibold tracking-tight text-gray-900">Inventory</h1>
+          <div className="ml-auto flex flex-wrap gap-2 text-sm">
+            <button
+              onClick={() => setTab('items')}
+              className={`inline-flex items-center rounded-full px-4 py-2 font-medium shadow-sm ${
+                tab === 'items'
+                  ? 'bg-blue-600 text-white'
+                  : 'border border-gray-300 bg-white text-gray-700 hover:border-gray-400'
+              }`}
+            >
+              Items
+            </button>
+            <button
+              onClick={() => setTab('packages')}
+              className={`inline-flex items-center rounded-full px-4 py-2 font-medium shadow-sm ${
+                tab === 'packages'
+                  ? 'bg-blue-600 text-white'
+                  : 'border border-gray-300 bg-white text-gray-700 hover:border-gray-400'
+              }`}
+            >
+              Packages
+            </button>
+          </div>
         </div>
-      </div>
+        <p className="text-sm text-gray-500">
+          Keep the catalog tidy with up-to-date products, pricing, and pre-built packages.
+        </p>
+      </section>
 
       {tab === 'items' && (
-        <section className="bg-white rounded-xl shadow p-4">
-          <div className="flex items-center justify-between mb-3 gap-3 flex-wrap">
-            <div className="flex gap-2">
-                {categories.map((c) => (
+        <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap gap-2">
+              {categories.map((c) => (
                 <button
-                    key={c.id}
-                    className={`px-3 py-1.5 rounded border text-sm ${catTab === c.slug ? 'bg-blue-600 text-white' : 'bg-white'}`}
-                    onClick={() => setCatTab(c.slug)}
+                  key={c.id}
+                  onClick={() => setCatTab(c.slug)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-medium ${
+                    catTab === c.slug
+                      ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                      : 'border border-gray-200 text-gray-600 hover:border-gray-300'
+                  }`}
                 >
-                    {c.name}
+                  {c.name}
                 </button>
-                ))}
-                <button
-                className={`px-3 py-1.5 rounded border text-sm ${catTab === 'uncategorized' ? 'bg-blue-600 text-white' : 'bg-white'}`}
+              ))}
+              <button
                 onClick={() => setCatTab('uncategorized')}
-                >
+                className={`rounded-full px-3 py-1.5 text-xs font-medium ${
+                  catTab === 'uncategorized'
+                    ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                    : 'border border-gray-200 text-gray-600 hover:border-gray-300'
+                }`}
+              >
                 Uncategorized
-                </button>
+              </button>
             </div>
-
-            {/* Search + Add */}
-            <div className="flex items-center gap-2">
-                <div className="relative">
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              <div className="relative w-full sm:w-64">
                 <input
-                    value={q}
-                    onChange={(e) => setQ(e.target.value)}
-                    placeholder="Search name or SKU…"
-                    className="border rounded px-3 py-2 text-sm w-64 pr-8"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder="Search name or SKU…"
+                  className="w-full rounded-full border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-900 placeholder:text-gray-500 focus:border-blue-600 focus:bg-white focus:outline-none"
                 />
                 {q && (
-                    <button
+                  <button
                     onClick={() => setQ('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 text-sm"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 hover:text-gray-700"
                     title="Clear"
-                    >
-                    ✕
-                    </button>
+                  >
+                    Clear
+                  </button>
                 )}
-                </div>
-                <AddProductButton categories={categories} onDone={() => router.refresh()} />
+              </div>
+              <AddProductButton categories={categories} onDone={() => router.refresh()} />
             </div>
-            </div>
+          </div>
 
-        <ItemsTable
-        rows={rowsFiltered}
-        categories={categories}
-        onDelete={async (id) => {
-            await fetch(`/api/inventory/products/${id}`, { method: 'DELETE' });
-            router.refresh();
-        }}
-        />
-
+          <ItemsTable
+            rows={rowsFiltered}
+            categories={categories}
+            onDelete={async (id) => {
+              await fetch(`/api/inventory/products/${id}`, { method: 'DELETE' });
+              router.refresh();
+            }}
+          />
         </section>
       )}
 
       {tab === 'packages' && (
-        <section className="bg-white rounded-xl shadow p-4 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-bold">Packages</h2>
-            <AddPackageButton products={products} onDone={() => router.refresh()} />
+        <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-lg font-semibold text-gray-900">Packages</h2>
+            <div className="ml-auto">
+              <AddPackageButton products={products} onDone={() => router.refresh()} />
+            </div>
           </div>
           <PackagesTable
             rows={packages}
@@ -152,6 +204,7 @@ export default function InventoryClient({
               await fetch(`/api/inventory/packages/${id}`, { method: 'DELETE' });
               router.refresh();
             }}
+            onRefresh={() => router.refresh()}
           />
         </section>
       )}
@@ -173,43 +226,58 @@ function ItemsTable({
   const [edit, setEdit] = useState<null | Prod>(null);
   return (
     <>
-      <div className="overflow-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-gray-500 border-b">
-              <th className="py-2">Name</th>
-              <th>SKU</th>
-              <th>Normal</th>
-              <th>Student</th>
-              <th>Stock</th>
-              <th>Storage</th>
-              <th className="w-px"></th>
+      <div className="overflow-x-auto">
+        <table className="min-w-full divide-y divide-gray-100 text-sm">
+          <thead className="bg-gray-50 text-xs font-medium uppercase tracking-wide text-gray-500">
+            <tr>
+              <th className="px-4 py-3 text-left">Name</th>
+              <th className="px-4 py-3 text-left">SKU</th>
+              <th className="px-4 py-3 text-left">Normal</th>
+              <th className="px-4 py-3 text-left">Student</th>
+              <th className="px-4 py-3 text-left">Stock</th>
+              <th className="px-4 py-3 text-left">Storage</th>
+              <th className="px-4 py-3 text-left">Actions</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-gray-50 text-gray-900">
             {rows.map((p) => (
-              <tr key={p.id} className="border-b">
-                <td className="py-2">{p.name}</td>
-                <td>{p.sku}</td>
-                <td>{p.defaultPrice ?? '—'}</td>
-                <td>{p.studentPrice ?? '—'}</td>
-                <td>{p.type === 'COUNTED' ? p.qtyOnHand : 'Not tracked'}</td>
-                <td>{p.storageUnit || '—'}</td>
-                <td className="text-right">
-                  <button className="text-xs text-blue-600 hover:underline px-2 py-1" onClick={() => setEdit(p)}>
-                    Edit
-                  </button>
-                  <ConfirmButton confirmText="Remove this product? If it’s in use, it will be soft-deleted (hidden)."
-                    onConfirm={async ()=>{ await onDelete(p.id); }}>
-                    <span className="text-xs text-red-600 hover:underline px-2 py-1 cursor-pointer">Remove</span>
-                  </ConfirmButton>
-
+              <tr key={p.id} className="transition hover:bg-gray-50">
+                <td className="px-4 py-3">
+                  <div className="font-medium text-gray-900">{p.name}</div>
+                  <div className="text-xs text-gray-500">{p.category?.name || 'Uncategorized'}</div>
+                </td>
+                <td className="px-4 py-3 text-gray-600">{p.sku}</td>
+                <td className="px-4 py-3 text-gray-600">{p.defaultPrice ?? '—'}</td>
+                <td className="px-4 py-3 text-gray-600">{p.studentPrice ?? '—'}</td>
+                <td className="px-4 py-3 text-gray-600">
+                  {p.type === 'COUNTED' ? `${p.qtyOnHand ?? 0}` : <span className="text-xs text-gray-400">Not tracked</span>}
+                </td>
+                <td className="px-4 py-3 text-gray-600">{p.storageUnit || '—'}</td>
+                <td className="px-4 py-3">
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      className="inline-flex items-center rounded-full border border-gray-300 px-3 py-1 text-xs font-medium text-gray-700 hover:border-gray-400"
+                      onClick={() => setEdit(p)}
+                    >
+                      Edit
+                    </button>
+                    <ConfirmButton
+                      confirmText="Remove this product? If it’s in use, it will be soft-deleted (hidden)."
+                      onConfirm={async () => {
+                        await onDelete(p.id);
+                      }}
+                    >
+                      <span className="inline-flex items-center rounded-full border border-red-200 px-3 py-1 text-xs font-medium text-red-600 hover:border-red-300 cursor-pointer">
+                        Remove
+                      </span>
+                    </ConfirmButton>
+                  </div>
                 </td>
               </tr>
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={6} className="py-6 text-center text-gray-500">
+                <td colSpan={7} className="px-4 py-6 text-center text-sm text-gray-500">
                   No items in this category yet.
                 </td>
               </tr>
@@ -232,6 +300,7 @@ function EditProductModal({
   categories: Cat[];
   onClose: () => void;
 }) {
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState(product.name);
   const [sku, setSku] = useState(product.sku);
@@ -261,71 +330,87 @@ function EditProductModal({
     });
     setBusy(false);
     onClose();
-    location.reload();
+    router.refresh();
   }
 
   return (
-    <div className="fixed inset-0 z-50" onClick={() => !busy && onClose()}>
-      <div className="absolute inset-0 bg-black/30" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => !busy && onClose()}>
       <div
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-xl shadow p-4 w-[680px]"
+        className="w-full max-w-2xl rounded-2xl border border-gray-200 bg-white p-6 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between mb-3">
-          <div className="font-semibold">Edit product</div>
-          <button className="p-2 rounded hover:bg-gray-100" onClick={() => !busy && onClose()}>
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-semibold text-gray-900">Edit product</h3>
+          <button
+            type="button"
+            className="rounded-full p-2 text-gray-500 hover:bg-gray-100"
+            onClick={() => !busy && onClose()}
+          >
             ✕
           </button>
         </div>
-        <form onSubmit={save} className="grid grid-cols-3 gap-3">
-          <div className="col-span-3">
-            <label className="text-xs">Name</label>
+        <form onSubmit={save} className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="md:col-span-3">
+            <label className="text-xs font-medium text-gray-600">Name</label>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
-              className="border rounded px-2 py-1 w-full"
+              className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="text-xs">SKU</label>
-            <input value={sku} onChange={(e) => setSku(e.target.value)} required className="border rounded px-2 py-1 w-full" />
+            <label className="text-xs font-medium text-gray-600">SKU</label>
+            <input
+              value={sku}
+              onChange={(e) => setSku(e.target.value)}
+              required
+              className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+            />
           </div>
 
           <div>
-            <label className="text-xs">Type</label>
-            <select value={type} onChange={(e) => setType(e.target.value as ProductType)} className="border rounded px-2 py-1 w-full">
+            <label className="text-xs font-medium text-gray-600">Type</label>
+            <select
+              value={type}
+              onChange={(e) => setType(e.target.value as ProductType)}
+              className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+            >
               <option value={ProductType.UNTRACKED}>UNTRACKED</option>
               <option value={ProductType.COUNTED}>COUNTED</option>
             </select>
           </div>
 
           <div>
-            <label className="text-xs">Normal price</label>
+            <label className="text-xs font-medium text-gray-600">Normal price</label>
             <input
               value={normprice}
               onChange={(e) => setNormPrice(e.target.value === '' ? '' : Number(e.target.value))}
               type="number"
               min="0"
-              className="border rounded px-2 py-1 w-full"
+              className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="text-xs">Student price</label>
+            <label className="text-xs font-medium text-gray-600">Student price</label>
             <input
               value={studentprice}
               onChange={(e) => setStudentPrice(e.target.value === '' ? '' : Number(e.target.value))}
               type="number"
               min="0"
-              className="border rounded px-2 py-1 w-full"
+              className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="text-xs">Category</label>
-            <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="border rounded px-2 py-1 w-full">
+            <label className="text-xs font-medium text-gray-600">Category</label>
+            <select
+              value={categoryId}
+              onChange={(e) => setCategoryId(e.target.value)}
+              className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+            >
               <option value="">—</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -336,8 +421,12 @@ function EditProductModal({
           </div>
 
           <div>
-            <label className="text-xs">Storage</label>
-            <select value={storageUnit} onChange={(e) => setStorageUnit(e.target.value)} className="border rounded px-2 py-1 w-full">
+            <label className="text-xs font-medium text-gray-600">Storage</label>
+            <select
+              value={storageUnit}
+              onChange={(e) => setStorageUnit(e.target.value)}
+              className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+            >
               <option value="">—</option>
               {STORAGE_OPTS.map((s) => (
                 <option key={s} value={s}>
@@ -349,22 +438,29 @@ function EditProductModal({
 
           {type === 'COUNTED' && (
             <div>
-              <label className="text-xs">Quantity on hand</label>
+              <label className="text-xs font-medium text-gray-600">Quantity on hand</label>
               <input
                 value={qty}
                 onChange={(e) => setQty(e.target.value === '' ? '' : Number(e.target.value))}
                 type="number"
                 min="0"
-                className="border rounded px-2 py-1 w-full"
+                className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
               />
             </div>
           )}
 
-          <div className="col-span-3 flex justify-end gap-2 mt-1">
-            <button type="button" className="px-3 py-2 border rounded" onClick={() => !busy && onClose()}>
+          <div className="md:col-span-3 flex justify-end gap-2">
+            <button
+              type="button"
+              className="inline-flex items-center rounded-full border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:border-gray-400"
+              onClick={() => !busy && onClose()}
+            >
               Cancel
             </button>
-            <button disabled={busy} className="px-3 py-2 bg-blue-600 text-white rounded">
+            <button
+              disabled={busy}
+              className="inline-flex items-center rounded-full bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-50"
+            >
               {busy ? 'Saving…' : 'Save'}
             </button>
           </div>
@@ -406,54 +502,85 @@ function AddProductButton({ categories, onDone }: { categories: Cat[]; onDone: (
 
   return (
     <>
-      <button className="px-3 py-2 bg-blue-600 text-white rounded" onClick={() => setOpen(true)}>
+      <button
+        className="inline-flex items-center rounded-full bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700"
+        onClick={() => setOpen(true)}
+      >
         Add product
       </button>
       {open && (
-        <div className="fixed inset-0 z-50" onClick={() => !busy && setOpen(false)}>
-          <div className="absolute inset-0 bg-black/30" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => !busy && setOpen(false)}>
           <div
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-xl shadow p-4 w-[680px]"
+            className="w-full max-w-2xl rounded-2xl border border-gray-200 bg-white p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between mb-3">
-              <div className="font-semibold">New product</div>
-              <button className="p-2 rounded hover:bg-gray-100" onClick={() => !busy && setOpen(false)}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-gray-900">New product</h3>
+              <button
+                className="rounded-full p-2 text-gray-500 hover:bg-gray-100"
+                onClick={() => !busy && setOpen(false)}
+                type="button"
+              >
                 ✕
               </button>
             </div>
-            <form onSubmit={submit} className="grid grid-cols-3 gap-3">
-              <div className="col-span-3">
-                <label className="text-xs">Name</label>
-                <input name="name" required className="border rounded px-2 py-1 w-full" />
+            <form onSubmit={submit} className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+              <div className="md:col-span-3">
+                <label className="text-xs font-medium text-gray-600">Name</label>
+                <input
+                  name="name"
+                  required
+                  className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                />
               </div>
 
               <div>
-                <label className="text-xs">SKU</label>
-                <input name="sku" required className="border rounded px-2 py-1 w-full" />
+                <label className="text-xs font-medium text-gray-600">SKU</label>
+                <input
+                  name="sku"
+                  required
+                  className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                />
               </div>
 
               <div>
-                <label className="text-xs">Type</label>
-                <select value={type} onChange={(e) => setType(e.target.value as ProductType)} className="border rounded px-2 py-1 w-full">
+                <label className="text-xs font-medium text-gray-600">Type</label>
+                <select
+                  value={type}
+                  onChange={(e) => setType(e.target.value as ProductType)}
+                  className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                >
                   <option value={ProductType.UNTRACKED}>UNTRACKED</option>
                   <option value={ProductType.COUNTED}>COUNTED</option>
                 </select>
               </div>
 
               <div>
-                <label className="text-xs">Normal Price</label>
-                <input name="normPrice" type="number" min="0" className="border rounded px-2 py-1 w-full" />
+                <label className="text-xs font-medium text-gray-600">Normal price</label>
+                <input
+                  name="normPrice"
+                  type="number"
+                  min="0"
+                  className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                />
               </div>
 
               <div>
-                <label className="text-xs">Student Price</label>
-                <input name="studentPrice" type="number" min="0" className="border rounded px-2 py-1 w-full" />
+                <label className="text-xs font-medium text-gray-600">Student price</label>
+                <input
+                  name="studentPrice"
+                  type="number"
+                  min="0"
+                  className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                />
               </div>
 
               <div> 
-                <label className="text-xs">Category</label>
-                <select name="categoryId" className="border rounded px-2 py-1 w-full">
+                <label className="text-xs font-medium text-gray-600">Category</label>
+                <select
+                  name="categoryId"
+                  className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                >
                   <option value="">—</option>
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -464,8 +591,11 @@ function AddProductButton({ categories, onDone }: { categories: Cat[]; onDone: (
               </div>
 
               <div>
-                <label className="text-xs">Storage</label>
-                <select name="storageUnit" className="border rounded px-2 py-1 w-full">
+                <label className="text-xs font-medium text-gray-600">Storage</label>
+                <select
+                  name="storageUnit"
+                  className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                >
                   <option value="">—</option>
                   {STORAGE_OPTS.map((s) => (
                     <option key={s} value={s}>
@@ -477,16 +607,29 @@ function AddProductButton({ categories, onDone }: { categories: Cat[]; onDone: (
 
               {type === 'COUNTED' && (
                 <div>
-                  <label className="text-xs">Quantity on hand</label>
-                  <input name="qtyOnHand" type="number" min="0" defaultValue={0} className="border rounded px-2 py-1 w-full" />
+                  <label className="text-xs font-medium text-gray-600">Quantity on hand</label>
+                  <input
+                    name="qtyOnHand"
+                    type="number"
+                    min="0"
+                    defaultValue={0}
+                    className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                  />
                 </div>
               )}
 
-              <div className="col-span-3 flex justify-end gap-2 mt-1">
-                <button type="button" className="px-3 py-2 border rounded" onClick={() => !busy && setOpen(false)}>
+              <div className="md:col-span-3 flex justify-end gap-2">
+                <button
+                  type="button"
+                  className="inline-flex items-center rounded-full border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:border-gray-400"
+                  onClick={() => !busy && setOpen(false)}
+                >
                   Cancel
                 </button>
-                <button disabled={busy} className="px-3 py-2 bg-blue-600 text-white rounded">
+                <button
+                  disabled={busy}
+                  className="inline-flex items-center rounded-full bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-50"
+                >
                   {busy ? 'Saving…' : 'Save'}
                 </button>
               </div>
@@ -504,35 +647,37 @@ function PackagesTable({
   rows,
   products,
   onDelete,
+  onRefresh,
 }: {
   rows: Pkg[];
   products: Prod[];
   onDelete: (id: string) => void;
+  onRefresh: () => void;
 }) {
   const [edit, setEdit] = useState<null | Pkg>(null);
   return (
     <>
-      <div className="overflow-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-gray-500 border-b">
-              <th className="py-2">Name</th>
-              <th>SKU</th>
-              <th>Normal</th>
-              <th>Student</th>
-              <th>Items</th>
-              <th className="w-px"></th>
+      <div className="overflow-x-auto">
+        <table className="min-w-full divide-y divide-gray-100 text-sm">
+          <thead className="bg-gray-50 text-xs font-medium uppercase tracking-wide text-gray-500">
+            <tr>
+              <th className="px-4 py-3 text-left">Name</th>
+              <th className="px-4 py-3 text-left">SKU</th>
+              <th className="px-4 py-3 text-left">Normal</th>
+              <th className="px-4 py-3 text-left">Student</th>
+              <th className="px-4 py-3 text-left">Items</th>
+              <th className="px-4 py-3 text-left">Actions</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-gray-50 text-gray-900">
             {rows.map((pk) => (
-              <tr key={pk.id} className="border-b align-top">
-                <td className="py-2">{pk.name}</td>
-                <td>{pk.sku || '—'}</td>
-                <td>{pk.defaultPrice ?? '—'}</td>
-                <td>{pk.studentPrice ?? '—'}</td>
-                <td>
-                  <ul className="list-disc ml-5">
+              <tr key={pk.id} className="align-top transition hover:bg-gray-50">
+                <td className="px-4 py-3 font-medium text-gray-900">{pk.name}</td>
+                <td className="px-4 py-3 text-gray-600">{pk.sku || '—'}</td>
+                <td className="px-4 py-3 text-gray-600">{pk.defaultPrice ?? '—'}</td>
+                <td className="px-4 py-3 text-gray-600">{pk.studentPrice ?? '—'}</td>
+                <td className="px-4 py-3 text-gray-600">
+                  <ul className="list-disc space-y-1 pl-4 text-xs text-gray-500">
                     {pk.items.map((it, idx) => (
                       <li key={idx}>
                         {it.product.name} × {it.qty}
@@ -540,20 +685,31 @@ function PackagesTable({
                     ))}
                   </ul>
                 </td>
-                <td className="text-right">
-                  <button className="text-xs text-blue-600 hover:underline px-2 py-1" onClick={() => setEdit(pk)}>
-                    Edit
-                  </button>
-                  <ConfirmButton confirmText="Remove this package? If it’s in use, it will be soft-deleted (hidden)."
-                    onConfirm={async ()=>{ await onDelete(pk.id); }}>
-                    <span className="text-xs text-red-600 hover:underline px-2 py-1 cursor-pointer">Remove</span>
-                  </ConfirmButton>
+                <td className="px-4 py-3">
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      className="inline-flex items-center rounded-full border border-gray-300 px-3 py-1 text-xs font-medium text-gray-700 hover:border-gray-400"
+                      onClick={() => setEdit(pk)}
+                    >
+                      Edit
+                    </button>
+                    <ConfirmButton
+                      confirmText="Remove this package? If it’s in use, it will be soft-deleted (hidden)."
+                      onConfirm={async () => {
+                        await onDelete(pk.id);
+                      }}
+                    >
+                      <span className="inline-flex items-center rounded-full border border-red-200 px-3 py-1 text-xs font-medium text-red-600 hover:border-red-300 cursor-pointer">
+                        Remove
+                      </span>
+                    </ConfirmButton>
+                  </div>
                 </td>
               </tr>
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={5} className="py-6 text-center text-gray-500">
+                <td colSpan={6} className="px-4 py-6 text-center text-sm text-gray-500">
                   No packages yet.
                 </td>
               </tr>
@@ -562,12 +718,25 @@ function PackagesTable({
         </table>
       </div>
 
-      {edit && <EditPackageModal pkg={edit} products={products} onClose={() => setEdit(null)} />}
+      {edit && (
+        <EditPackageModal pkg={edit} products={products} onClose={() => setEdit(null)} onRefresh={onRefresh} />
+      )}
     </>
   );
 }
 
-function EditPackageModal({ pkg, products, onClose }: { pkg: Pkg; products: Prod[]; onClose: () => void }) {
+function EditPackageModal({
+  pkg,
+  products,
+  onClose,
+  onRefresh,
+}: {
+  pkg: Pkg;
+  products: Prod[];
+  onClose: () => void;
+  onRefresh: () => void;
+}) {
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState(pkg.name);
   const [sku, setSku] = useState(pkg.sku || '');
@@ -607,60 +776,76 @@ function EditPackageModal({ pkg, products, onClose }: { pkg: Pkg; products: Prod
     });
     setBusy(false);
     onClose();
-    location.reload();
+    onRefresh();
   }
 
   return (
-    <div className="fixed inset-0 z-50" onClick={() => !busy && onClose()}>
-      <div className="absolute inset-0 bg-black/30" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => !busy && onClose()}>
       <div
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-xl shadow p-4 w-[720px]"
+        className="w-full max-w-3xl rounded-2xl border border-gray-200 bg-white p-6 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between mb-3">
-          <div className="font-semibold">Edit package</div>
-          <button className="p-2 rounded hover:bg-gray-100" onClick={() => !busy && onClose()}>
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-semibold text-gray-900">Edit package</h3>
+          <button
+            type="button"
+            className="rounded-full p-2 text-gray-500 hover:bg-gray-100"
+            onClick={() => !busy && onClose()}
+          >
             ✕
           </button>
         </div>
-        <form onSubmit={save} className="space-y-3">
-          <div className="grid grid-cols-3 gap-3">
-            <div className="col-span-2">
-              <label className="text-xs">Name</label>
-              <input value={name} onChange={(e) => setName(e.target.value)} required className="border rounded px-2 py-1 w-full" />
+        <form onSubmit={save} className="mt-4 space-y-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="md:col-span-2">
+              <label className="text-xs font-medium text-gray-600">Name</label>
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+              />
             </div>
             <div>
-              <label className="text-xs">SKU</label>
-              <input value={sku} onChange={(e) => setSku(e.target.value)} className="border rounded px-2 py-1 w-full" />
+              <label className="text-xs font-medium text-gray-600">SKU</label>
+              <input
+                value={sku}
+                onChange={(e) => setSku(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+              />
             </div>
             <div>
-              <label className="text-xs">Price </label>
+              <label className="text-xs font-medium text-gray-600">Price</label>
               <input
                 value={price}
                 onChange={(e) => setPrice(e.target.value === '' ? '' : Number(e.target.value))}
                 type="number"
                 min="0"
-                className="border rounded px-2 py-1 w-full"
+                className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="border rounded-lg">
-            <div className="flex items-center justify-between px-3 py-2 border-b">
-              <div className="font-medium">Items</div>
-              <button type="button" onClick={addRow} className="text-sm px-2 py-1 border rounded">
+          <div className="rounded-2xl border border-gray-200">
+            <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2">
+              <div className="font-medium text-gray-900">Items</div>
+              <button
+                type="button"
+                onClick={addRow}
+                className="inline-flex items-center rounded-full border border-gray-300 px-3 py-1 text-xs font-medium text-gray-700 hover:border-gray-400"
+              >
                 + Add item
               </button>
             </div>
-            <div className="p-3 space-y-2">
+            <div className="space-y-3 p-4">
               {rows.map((r, i) => (
-                <div key={r.id} className="grid grid-cols-12 gap-2 items-end">
+                <div key={r.id} className="grid grid-cols-12 gap-3">
                   <div className="col-span-9">
-                    <label className="text-xs">Product</label>
+                    <label className="text-xs font-medium text-gray-600">Product</label>
                     <select
                       value={r.productId}
                       onChange={(e) => updateRow(i, { productId: e.target.value })}
-                      className="border rounded px-2 py-1 w-full"
+                      className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
                     >
                       <option value="">—</option>
                       {products.map((p) => (
@@ -671,17 +856,21 @@ function EditPackageModal({ pkg, products, onClose }: { pkg: Pkg; products: Prod
                     </select>
                   </div>
                   <div className="col-span-2">
-                    <label className="text-xs">Qty</label>
+                    <label className="text-xs font-medium text-gray-600">Qty</label>
                     <input
                       type="number"
                       min={1}
                       value={r.qty}
                       onChange={(e) => updateRow(i, { qty: Number(e.target.value || '1') })}
-                      className="border rounded px-2 py-1 w-full"
+                      className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
                     />
                   </div>
-                  <div className="col-span-1 text-right">
-                    <button type="button" className="text-xs text-red-600 hover:underline" onClick={() => removeRow(i)}>
+                  <div className="col-span-1 flex items-end justify-end">
+                    <button
+                      type="button"
+                      className="text-xs font-medium text-red-600 hover:text-red-700"
+                      onClick={() => removeRow(i)}
+                    >
                       Remove
                     </button>
                   </div>
@@ -691,10 +880,17 @@ function EditPackageModal({ pkg, products, onClose }: { pkg: Pkg; products: Prod
           </div>
 
           <div className="flex justify-end gap-2">
-            <button type="button" className="px-3 py-2 border rounded" onClick={() => !busy && onClose()}>
+            <button
+              type="button"
+              className="inline-flex items-center rounded-full border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:border-gray-400"
+              onClick={() => !busy && onClose()}
+            >
               Cancel
             </button>
-            <button disabled={busy} className="px-3 py-2 bg-blue-600 text-white rounded">
+            <button
+              disabled={busy}
+              className="inline-flex items-center rounded-full bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-50"
+            >
               {busy ? 'Saving…' : 'Save package'}
             </button>
           </div>
@@ -746,54 +942,76 @@ function AddPackageButton({ products, onDone }: { products: Prod[]; onDone: () =
 
   return (
     <>
-      <button className="px-3 py-2 bg-blue-600 text-white rounded" onClick={() => setOpen(true)}>
+      <button
+        className="inline-flex items-center rounded-full bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700"
+        onClick={() => setOpen(true)}
+      >
         Add package
       </button>
       {open && (
-        <div className="fixed inset-0 z-50" onClick={() => !busy && setOpen(false)}>
-          <div className="absolute inset-0 bg-black/30" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => !busy && setOpen(false)}>
           <div
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-xl shadow p-4 w-[720px]"
+            className="w-full max-w-3xl rounded-2xl border border-gray-200 bg-white p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between mb-3">
-              <div className="font-semibold">New package</div>
-              <button className="p-2 rounded hover:bg-gray-100" onClick={() => !busy && setOpen(false)}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-gray-900">New package</h3>
+              <button
+                className="rounded-full p-2 text-gray-500 hover:bg-gray-100"
+                onClick={() => !busy && setOpen(false)}
+                type="button"
+              >
                 ✕
               </button>
             </div>
-            <form onSubmit={submit} className="space-y-3">
-              <div className="grid grid-cols-3 gap-3">
-                <div className="col-span-2">
-                  <label className="text-xs">Name</label>
-                  <input name="name" required className="border rounded px-2 py-1 w-full" />
+            <form onSubmit={submit} className="mt-4 space-y-4">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div className="md:col-span-2">
+                  <label className="text-xs font-medium text-gray-600">Name</label>
+                  <input
+                    name="name"
+                    required
+                    className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                  />
                 </div>
                 <div>
-                  <label className="text-xs">SKU</label>
-                  <input name="sku" className="border rounded px-2 py-1 w-full" />
+                  <label className="text-xs font-medium text-gray-600">SKU</label>
+                  <input
+                    name="sku"
+                    className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                  />
                 </div>
                 <div>
-                  <label className="text-xs">Price </label>
-                  <input name="priceExVat" type="number" min="0" className="border rounded px-2 py-1 w-full" />
+                  <label className="text-xs font-medium text-gray-600">Price</label>
+                  <input
+                    name="priceExVat"
+                    type="number"
+                    min="0"
+                    className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                  />
                 </div>
               </div>
 
-              <div className="border rounded-lg">
-                <div className="flex items-center justify-between px-3 py-2 border-b">
-                  <div className="font-medium">Items</div>
-                  <button type="button" onClick={addRow} className="text-sm px-2 py-1 border rounded">
+              <div className="rounded-2xl border border-gray-200">
+                <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2">
+                  <div className="font-medium text-gray-900">Items</div>
+                  <button
+                    type="button"
+                    onClick={addRow}
+                    className="inline-flex items-center rounded-full border border-gray-300 px-3 py-1 text-xs font-medium text-gray-700 hover:border-gray-400"
+                  >
                     + Add item
                   </button>
                 </div>
-                <div className="p-3 space-y-2">
+                <div className="space-y-3 p-4">
                   {rows.map((r, i) => (
-                    <div key={r.id} className="grid grid-cols-12 gap-2 items-end">
+                    <div key={r.id} className="grid grid-cols-12 gap-3">
                       <div className="col-span-9">
-                        <label className="text-xs">Product</label>
+                        <label className="text-xs font-medium text-gray-600">Product</label>
                         <select
                           value={r.productId}
                           onChange={(e) => updateRow(i, { productId: e.target.value })}
-                          className="border rounded px-2 py-1 w-full"
+                          className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
                         >
                           <option value="">—</option>
                           {products.map((p) => (
@@ -804,17 +1022,21 @@ function AddPackageButton({ products, onDone }: { products: Prod[]; onDone: () =
                         </select>
                       </div>
                       <div className="col-span-2">
-                        <label className="text-xs">Qty</label>
+                        <label className="text-xs font-medium text-gray-600">Qty</label>
                         <input
                           type="number"
                           min={1}
                           value={r.qty}
                           onChange={(e) => updateRow(i, { qty: Number(e.target.value || '1') })}
-                          className="border rounded px-2 py-1 w-full"
+                          className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
                         />
                       </div>
-                      <div className="col-span-1 text-right">
-                        <button type="button" className="text-xs text-red-600 hover:underline" onClick={() => removeRow(i)}>
+                      <div className="col-span-1 flex items-end justify-end">
+                        <button
+                          type="button"
+                          className="text-xs font-medium text-red-600 hover:text-red-700"
+                          onClick={() => removeRow(i)}
+                        >
                           Remove
                         </button>
                       </div>
@@ -824,10 +1046,17 @@ function AddPackageButton({ products, onDone }: { products: Prod[]; onDone: () =
               </div>
 
               <div className="flex justify-end gap-2">
-                <button type="button" className="px-3 py-2 border rounded" onClick={() => !busy && setOpen(false)}>
+                <button
+                  type="button"
+                  className="inline-flex items-center rounded-full border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:border-gray-400"
+                  onClick={() => !busy && setOpen(false)}
+                >
                   Cancel
                 </button>
-                <button disabled={busy} className="px-3 py-2 bg-blue-600 text-white rounded">
+                <button
+                  disabled={busy}
+                  className="inline-flex items-center rounded-full bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-50"
+                >
                   {busy ? 'Saving…' : 'Save package'}
                 </button>
               </div>

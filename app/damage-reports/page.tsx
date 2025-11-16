@@ -16,12 +16,23 @@ export default async function DamageReportsPage() {
           product: true,
           package: true
         }
-      }
+      },
+      product: true
     },
     orderBy: {
       createdAt: 'desc'
     }
   }).catch(() => []); // Fallback if table doesn't exist yet
+
+  const now = new Date();
+  const monthlyCharges = damageRecords
+    .filter((record: any) => {
+      const created = new Date(record.createdAt);
+      return created.getFullYear() === now.getFullYear() && created.getMonth() === now.getMonth();
+    })
+    .reduce((sum: number, record: any) => sum + record.costCents, 0);
+
+  const totalCharges = damageRecords.reduce((sum: number, record: any) => sum + record.costCents, 0);
 
   const needingAssessment = damageRecords
     .filter((record: any) => record.repairStatus === 'needs_assessment')
@@ -43,22 +54,30 @@ export default async function DamageReportsPage() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-white rounded-lg shadow p-6">
           <h3 className="text-lg font-semibold text-gray-900 mb-2">Total Records</h3>
           <p className="text-3xl font-bold text-gray-600">{damageRecords.length}</p>
         </div>
-        
+        <div className="bg-white rounded-lg shadow p-6">
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">Damage Charges – This Month</h3>
+          <p className="text-3xl font-bold text-blue-600">{(monthlyCharges / 100).toFixed(2)} SEK</p>
+        </div>
+        <div className="bg-white rounded-lg shadow p-6">
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">Damage Charges – All Time</h3>
+          <p className="text-3xl font-bold text-gray-900">{(totalCharges / 100).toFixed(2)} SEK</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-white rounded-lg shadow p-6">
           <h3 className="text-lg font-semibold text-gray-900 mb-2">Needs Assessment</h3>
           <p className="text-3xl font-bold text-red-600">{(needingAssessment / 100).toFixed(2)} SEK</p>
         </div>
-        
         <div className="bg-white rounded-lg shadow p-6">
           <h3 className="text-lg font-semibold text-gray-900 mb-2">Needs Repair</h3>
           <p className="text-3xl font-bold text-orange-600">{(needingRepair / 100).toFixed(2)} SEK</p>
         </div>
-        
         <div className="bg-white rounded-lg shadow p-6">
           <h3 className="text-lg font-semibold text-gray-900 mb-2">Total Loss</h3>
           <p className="text-3xl font-bold text-red-800">{(totalLoss / 100).toFixed(2)} SEK</p>

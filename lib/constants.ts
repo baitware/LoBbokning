@@ -24,6 +24,7 @@ export const DEFAULT_VALUES = {
 export const API_ERRORS = {
   SERVER_ERROR: 'server-error',
   BAD_JSON: 'bad-json',
+  MISSING_CUSTOMER_EMAIL: 'missing-customer-email',
   MISSING_ITEM: 'missing-item',
   BAD_QTY: 'bad-qty',
   INSUFFICIENT_STOCK: 'insufficient-stock',

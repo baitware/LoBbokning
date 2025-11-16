@@ -21,7 +21,16 @@ export default async function ReturnCompletePage({ params }: { params: { id: str
   // Get damage records separately
   const damageRecords = await (prisma as any).damageRecord.findMany({
     where: { bookingId: params.id },
-    orderBy: { createdAt: 'desc' }
+    orderBy: { createdAt: 'desc' },
+    include: {
+      product: true,
+      bookingLine: {
+        include: {
+          product: true,
+          package: true,
+        },
+      },
+    },
   });
 
   if (!booking) {
@@ -92,7 +101,7 @@ export default async function ReturnCompletePage({ params }: { params: { id: str
               
               {totalDamage > 0 && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">Damage Costs:</span>
+                  <span className="text-gray-600">Damage Charges:</span>
                   <span className="font-medium text-red-600">-{(totalDamage / 100).toFixed(2)} SEK</span>
                 </div>
               )}
@@ -125,11 +134,11 @@ export default async function ReturnCompletePage({ params }: { params: { id: str
               {totalDamage > 0 ? (
                 <>
                   <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Damage Costs Added:</span>
+                    <span className="text-gray-600">Damage Charges Added:</span>
                     <span className="font-medium text-red-600">{(totalDamage / 100).toFixed(2)} SEK</span>
                   </div>
                   <div className="text-sm text-gray-600 bg-blue-50 p-3 rounded">
-                    <strong>Note:</strong> Damage costs have been added to your invoice as "Avdrag deposition" line items.
+                    <strong>Note:</strong> Charges have been added to the invoice as "Avdrag deposition" line items.
                   </div>
                 </>
               ) : (
@@ -156,6 +165,19 @@ export default async function ReturnCompletePage({ params }: { params: { id: str
                       {(damage.costCents / 100).toFixed(2)} SEK
                     </span>
                   </div>
+                  <div className="text-sm text-gray-600 mb-2">
+                    <span className="font-medium">Item:</span>{' '}
+                    {damage.product?.name ||
+                     damage.bookingLine?.product?.name ||
+                     damage.bookingLine?.package?.name ||
+                     damage.bookingLine?.rawLabel ||
+                     'Unknown'}
+                    {damage.heldQty > 0 && (
+                      <span className="ml-2 text-xs text-gray-500">
+                        ({damage.inventoryReleased ? 'Back in inventory' : `Held (${damage.heldQty})`})
+                      </span>
+                    )}
+                  </div>
                   <p className="text-sm text-gray-600">{damage.description}</p>
                   <div className="mt-2">
                     <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
@@ -163,6 +185,7 @@ export default async function ReturnCompletePage({ params }: { params: { id: str
                       damage.repairStatus === 'repairable' ? 'bg-blue-100 text-blue-800' :
                       damage.repairStatus === 'needs_repair' ? 'bg-orange-100 text-orange-800' :
                       damage.repairStatus === 'total_loss' ? 'bg-red-200 text-red-900' :
+                      damage.repairStatus === 'replaced' ? 'bg-purple-100 text-purple-800' :
                       'bg-green-100 text-green-800'
                     }`}>
                       {damage.repairStatus.replace('_', ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())}
@@ -185,7 +208,7 @@ export default async function ReturnCompletePage({ params }: { params: { id: str
           </Link>
           
           <Link 
-            href={booking.source === 'email' ? `/bookings/${booking.id}` : `/bookings/${booking.id}/fulfill`}
+            href={booking.source === 'email' ? `/bookings/${booking.id}` : `/bookings/${booking.id}/prep`}
             className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
           >
             View Booking Details

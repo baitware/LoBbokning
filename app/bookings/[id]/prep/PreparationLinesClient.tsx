@@ -1,9 +1,10 @@
- 'use client';
+'use client';
 import useSWR, { mutate } from 'swr';
 import ConfirmButton from '@/components/ConfirmButton';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { daysExclSundays, computeLinePrice } from '@/lib/pricing';
+import { ACCESSORY_DEFINITIONS, getAccessoryVariantLabel } from '@/lib/accessories';
 
 type UIProduct = {
   id: string;
@@ -42,6 +43,16 @@ type UILine = {
   package?: UIPackage | null;
 };
 
+type UIAccessory = {
+  id: string;
+  accessoryId: string;
+  name: string;
+  variant?: string | null;
+  qty: number;
+  qtyPicked: number;
+  qtyReturned: number;
+};
+
 type UICustomer = { isStudent?: boolean; name?: string | null; email?: string | null; phone?: string | null };
 type UIBooking = {
   id: string;
@@ -50,6 +61,7 @@ type UIBooking = {
   lines: UILine[];
   customer?: UICustomer | null;
   paymentMethod?: 'CARD' | 'INVOICE' | null;
+  accessories?: UIAccessory[];
 };
 
 type CatalogResponse = {
@@ -60,11 +72,12 @@ type CatalogResponse = {
 
 const fetcher = (u: string) => fetch(u).then((r) => r.json());
 
-export default function FulfillmentLinesClient({ bookingId }: { bookingId: string }) {
+export default function PreparationLinesClient({ bookingId }: { bookingId: string }) {
   const router = useRouter();
+  const prepApiKey = `/api/ui/prep/${bookingId}`;
 
   // Fetch booking data
-  const { data, isLoading } = useSWR(`/api/ui/fulfillment/${bookingId}`, fetcher);
+  const { data, isLoading } = useSWR(prepApiKey, fetcher);
 
   // Fetch catalog with live availability
   const { data: catalog, isLoading: isLoadingCatalog } = useSWR<CatalogResponse>(
@@ -100,10 +113,19 @@ export default function FulfillmentLinesClient({ bookingId }: { bookingId: strin
   // State
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | false>(false);
+  const [accessoryError, setAccessoryError] = useState<string | null>(null);
+  const [accessoryBusy, setAccessoryBusy] = useState<string | null>(null);
+  const [accessoryDrafts, setAccessoryDrafts] = useState<Record<string, { qty?: number; qtyPicked?: number }>>({});
+  const accessoryDefinitions = ACCESSORY_DEFINITIONS;
+  const [newAccessoryId, setNewAccessoryId] = useState(accessoryDefinitions[0]?.id ?? '');
+  const [newAccessoryVariant, setNewAccessoryVariant] = useState(accessoryDefinitions[0]?.variants[0]?.id ?? '');
+  const [newAccessoryQty, setNewAccessoryQty] = useState(1);
 
   // Derived data
   const booking: UIBooking | undefined = data?.booking;
   const lines: UILine[] = booking?.lines || [];
+  const accessories: UIAccessory[] = booking?.accessories || [];
+  const newVariantOptions = variantOptionsFor(newAccessoryId);
   
   // Use studentOverride first, then booking data, with proper initialization
   const isStudent = studentOverride !== null 
@@ -144,6 +166,15 @@ export default function FulfillmentLinesClient({ bookingId }: { bookingId: strin
     return sum + (isGaffatejp ? v : v * days);
   }, 0);
 
+  useEffect(() => {
+    const variants = accessoryDefinitions.find((def) => def.id === newAccessoryId)?.variants || [];
+    if (variants.length === 0) {
+      setNewAccessoryVariant('');
+    } else if (!variants.find((v) => v.id === newAccessoryVariant)) {
+      setNewAccessoryVariant(variants[0].id);
+    }
+  }, [newAccessoryId, newAccessoryVariant]);
+
   // Actions
   async function addProduct(productId: string) {
     setErr(null);
@@ -159,7 +190,7 @@ export default function FulfillmentLinesClient({ bookingId }: { bookingId: strin
       setErr(`(${res.status}) ${j?.error || 'Failed to add item'}${j?.detail ? `: ${j.detail}` : ''}`);
       return;
     }
-    await mutate(`/api/ui/fulfillment/${bookingId}`);
+    await mutate(prepApiKey);
     await mutate(`/api/ui/catalog?bookingId=${encodeURIComponent(bookingId)}`);
     router.refresh();
   }
@@ -178,7 +209,7 @@ export default function FulfillmentLinesClient({ bookingId }: { bookingId: strin
       setErr(`(${res.status}) ${j?.error || 'Failed to add package'}${j?.detail ? `: ${j.detail}` : ''}`);
       return;
     }
-    await mutate(`/api/ui/fulfillment/${bookingId}`);
+    await mutate(prepApiKey);
     await mutate(`/api/ui/catalog?bookingId=${encodeURIComponent(bookingId)}`);
     router.refresh();
   }
@@ -198,7 +229,7 @@ export default function FulfillmentLinesClient({ bookingId }: { bookingId: strin
       setErr(`(${res.status}) ${j?.error || 'Failed'}`);
       return;
     }
-    await mutate(`/api/ui/fulfillment/${bookingId}`);
+    await mutate(prepApiKey);
     await mutate(`/api/ui/catalog?bookingId=${encodeURIComponent(bookingId)}`);
     router.refresh();
   }
@@ -215,9 +246,122 @@ export default function FulfillmentLinesClient({ bookingId }: { bookingId: strin
       setErr(`(${res.status}) ${j?.error || 'Failed'}`);
       return;
     }
-    await mutate(`/api/ui/fulfillment/${bookingId}`);
+    await mutate(prepApiKey);
     await mutate(`/api/ui/catalog?bookingId=${encodeURIComponent(bookingId)}`);
     router.refresh();
+  }
+
+  const setAccessoryDraftValue = (id: string, key: 'qty' | 'qtyPicked', value: number) => {
+    setAccessoryDrafts((prev) => ({
+      ...prev,
+      [id]: {
+        ...(prev[id] || {}),
+        [key]: value,
+      },
+    }));
+  };
+
+  const clearAccessoryDraftValue = (id: string, keys?: ('qty' | 'qtyPicked')[]) => {
+    setAccessoryDrafts((prev) => {
+      if (!prev[id]) return prev;
+      const next = { ...prev };
+      if (keys && keys.length > 0) {
+        keys.forEach((key) => {
+          if (next[id]) delete next[id][key];
+        });
+        if (next[id] && Object.keys(next[id]).length === 0) {
+          delete next[id];
+        }
+      } else {
+        delete next[id];
+      }
+      return next;
+    });
+  };
+
+  const getAccessoryDraftValue = (id: string, key: 'qty' | 'qtyPicked', fallback: number) => {
+    return accessoryDrafts[id]?.[key] ?? fallback;
+  };
+
+  async function persistAccessoryUpdate(id: string, patch: { qty?: number; qtyPicked?: number }) {
+    if (patch.qty === undefined && patch.qtyPicked === undefined) return;
+    setAccessoryError(null);
+    setAccessoryBusy(id);
+    const res = await fetch(`/api/bookings/${bookingId}/accessories`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        accessoryRecordId: id,
+        ...(patch.qty !== undefined ? { qty: patch.qty } : {}),
+        ...(patch.qtyPicked !== undefined ? { qtyPicked: patch.qtyPicked } : {}),
+      }),
+    });
+    setAccessoryBusy(null);
+    if (!res.ok) {
+      const j = await res.json().catch(() => null);
+      setAccessoryError(j?.error || 'Failed to update accessory');
+      return;
+    }
+    const cleared: ('qty' | 'qtyPicked')[] = [];
+    if (patch.qty !== undefined) cleared.push('qty');
+    if (patch.qtyPicked !== undefined) cleared.push('qtyPicked');
+    clearAccessoryDraftValue(id, cleared);
+    await mutate(prepApiKey);
+    router.refresh();
+  }
+
+  const handleAccessoryFieldBlur = (id: string, field: 'qty' | 'qtyPicked', original: number) => {
+    const draftVal = accessoryDrafts[id]?.[field];
+    if (draftVal === undefined || draftVal === original) {
+      clearAccessoryDraftValue(id, [field]);
+      return;
+    }
+    persistAccessoryUpdate(id, field === 'qty' ? { qty: draftVal } : { qtyPicked: draftVal });
+  };
+
+  async function handleAccessoryRemoval(id: string) {
+    setAccessoryError(null);
+    setAccessoryBusy(id);
+    const res = await fetch(`/api/bookings/${bookingId}/accessories?id=${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+    setAccessoryBusy(null);
+    if (!res.ok) {
+      const j = await res.json().catch(() => null);
+      setAccessoryError(j?.error || 'Failed to remove accessory');
+      return;
+    }
+    clearAccessoryDraftValue(id);
+    await mutate(prepApiKey);
+    router.refresh();
+  }
+
+  async function handleAddAccessory() {
+    if (!newAccessoryId) return;
+    setAccessoryError(null);
+    setAccessoryBusy('add');
+    const res = await fetch(`/api/bookings/${bookingId}/accessories`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        accessoryId: newAccessoryId,
+        variant: newAccessoryVariant || null,
+        qty: newAccessoryQty,
+      }),
+    });
+    setAccessoryBusy(null);
+    if (!res.ok) {
+      const j = await res.json().catch(() => null);
+      setAccessoryError(j?.error || 'Failed to add accessory');
+      return;
+    }
+    setNewAccessoryQty(1);
+    await mutate(prepApiKey);
+    router.refresh();
+  }
+
+  function variantOptionsFor(id: string) {
+    return accessoryDefinitions.find((def) => def.id === id)?.variants || [];
   }
 
   return (
@@ -373,6 +517,159 @@ export default function FulfillmentLinesClient({ bookingId }: { bookingId: strin
             )}
           </div>
         )}
+      </section>
+
+      {/* Accessories */}
+      <section className="bg-white rounded-xl shadow p-4 space-y-4">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h2 className="font-bold">Accessories</h2>
+            <p className="text-sm text-gray-600">
+              Track cables and extras even after the booking has been marked OUT.
+            </p>
+          </div>
+          <div className="text-sm text-gray-500">{accessories.length} tracked</div>
+        </div>
+
+        {accessoryError && (
+          <div className="p-2 text-sm bg-red-50 border border-red-200 text-red-700 rounded">
+            {accessoryError}
+          </div>
+        )}
+
+        {accessories.length > 0 ? (
+          <div className="overflow-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-gray-500 border-b">
+                  <th className="py-2">Accessory</th>
+                  <th>Reserved Qty</th>
+                  <th>Picked Qty</th>
+                  <th className="w-px"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {accessories.map((acc) => {
+                  const variantLabel = acc.variant ? getAccessoryVariantLabel(acc.accessoryId, acc.variant) : null;
+                  const qtyValue = getAccessoryDraftValue(acc.id, 'qty', acc.qty);
+                  const pickedValue = getAccessoryDraftValue(acc.id, 'qtyPicked', acc.qtyPicked);
+                  return (
+                    <tr key={acc.id} className="border-b">
+                      <td className="py-2">
+                        <div className="font-medium">{acc.name}</div>
+                        {variantLabel && <div className="text-xs text-gray-500">{variantLabel}</div>}
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          min={0}
+                          value={qtyValue}
+                          disabled={accessoryBusy === acc.id}
+                          onChange={(e) =>
+                            setAccessoryDraftValue(
+                              acc.id,
+                              'qty',
+                              Math.max(0, Number(e.target.value) || 0)
+                            )
+                          }
+                          onBlur={() => handleAccessoryFieldBlur(acc.id, 'qty', acc.qty)}
+                          className="border rounded px-2 py-1 w-24"
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          min={0}
+                          value={pickedValue}
+                          disabled={accessoryBusy === acc.id}
+                          onChange={(e) =>
+                            setAccessoryDraftValue(
+                              acc.id,
+                              'qtyPicked',
+                              Math.max(0, Number(e.target.value) || 0)
+                            )
+                          }
+                          onBlur={() => handleAccessoryFieldBlur(acc.id, 'qtyPicked', acc.qtyPicked)}
+                          className="border rounded px-2 py-1 w-24"
+                        />
+                      </td>
+                      <td className="text-right">
+                        <ConfirmButton confirmText="Remove this accessory?" onConfirm={() => handleAccessoryRemoval(acc.id)}>
+                          <span
+                            className={`text-xs px-2 py-1 cursor-pointer ${
+                              accessoryBusy === acc.id ? 'text-gray-400' : 'text-red-600 hover:underline'
+                            }`}
+                          >
+                            {accessoryBusy === acc.id ? 'Working…' : 'Remove'}
+                          </span>
+                        </ConfirmButton>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="text-sm text-gray-500 border border-dashed rounded p-4 text-center">
+            No accessories tracked yet.
+          </div>
+        )}
+
+        <div className="border-t border-gray-100 pt-4 space-y-3">
+          <h3 className="font-semibold text-gray-900">Add accessory</h3>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div>
+              <label className="block text-xs text-gray-500 mb-1">Accessory</label>
+              <select
+                value={newAccessoryId}
+                onChange={(e) => setNewAccessoryId(e.target.value)}
+                className="border rounded px-2 py-1 w-full"
+              >
+                {accessoryDefinitions.map((def) => (
+                  <option key={def.id} value={def.id}>
+                    {def.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {newVariantOptions.length > 0 && (
+              <div>
+                <label className="block text-xs text-gray-500 mb-1">Variant</label>
+                <select
+                  value={newAccessoryVariant}
+                  onChange={(e) => setNewAccessoryVariant(e.target.value)}
+                  className="border rounded px-2 py-1 w-full"
+                >
+                  {newVariantOptions.map((variant) => (
+                    <option key={variant.id} value={variant.id}>
+                      {variant.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div>
+              <label className="block text-xs text-gray-500 mb-1">Quantity</label>
+              <input
+                type="number"
+                min={1}
+                value={newAccessoryQty}
+                onChange={(e) => setNewAccessoryQty(Math.max(1, Number(e.target.value) || 1))}
+                className="border rounded px-2 py-1 w-full"
+              />
+            </div>
+            <div className="flex items-end">
+              <button
+                onClick={handleAddAccessory}
+                disabled={!newAccessoryId || newAccessoryQty < 1 || accessoryBusy === 'add'}
+                className="w-full px-3 py-2 bg-blue-600 text-white rounded disabled:opacity-50"
+              >
+                {accessoryBusy === 'add' ? 'Adding…' : 'Add accessory'}
+              </button>
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* CATALOG (separate section) */}

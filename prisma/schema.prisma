@@ -136,6 +136,7 @@ model Product {
   ProductAlias ProductAlias[]
   Serial       Serial[]
   BookingLine  BookingLine[]
+  damageRecords DamageRecord[]
 
   @@index([type])
   @@index([active])
@@ -256,6 +257,8 @@ model DamageRecord {
   booking      Booking     @relation(fields: [bookingId], references: [id])
   bookingLineId String?
   bookingLine  BookingLine? @relation(fields: [bookingLineId], references: [id])
+  productId    String?
+  product      Product?    @relation(fields: [productId], references: [id])
   
   damageType   String      // 'lost', 'broken', 'worn', 'other'
   description  String
@@ -263,6 +266,8 @@ model DamageRecord {
   isProcessed  Boolean     @default(false) // Legacy: Whether payment has been processed
   repairStatus String      @default("needs_assessment") // 'needs_assessment', 'repairable', 'needs_repair', 'total_loss', 'repaired'
   repairNotes  String?     // Notes about repair status or actions taken
+  heldQty      Int         @default(0) // Number of units removed from inventory
+  inventoryReleased Boolean @default(false) // Whether heldQty has been returned to stock
   
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt

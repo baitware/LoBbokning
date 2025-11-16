@@ -49,7 +49,7 @@
 ### API Endpoints
 - ✅ `GET /api/ui/bookings/[id]` - booking with customer, lines, products/packages with pricing
 - ✅ `GET /api/ui/catalog?bookingId=...` - products/packages with availability
-- ✅ `GET /api/ui/fulfillment/[id]` - fulfillment view data
+- ✅ `GET /api/ui/prep/[id]` - preparation view data
 - ✅ `POST /api/bookings/[id]/lines` - add product/package/free-text
 - ✅ `PATCH /api/bookings/[id]/lines` - update line quantity
 - ✅ `DELETE /api/bookings/[id]/lines` - remove line
@@ -71,7 +71,7 @@
   - Shows availability and pricing (student-aware)
   - ✅ **FIXED: Deal prices working correctly for all quantities**
   - Approve/Decline/Delete actions
-- ✅ `/bookings/[id]/fulfill` - Fulfillment page ⭐ **ENHANCED**
+- ✅ `/bookings/[id]/prep` - Preparation page ⭐ **ENHANCED**
   - Items list with storage locations
   - Package sublists shown
   - Add items/packages functionality
@@ -92,7 +92,7 @@
   - Automatic deposit deduction (card) vs invoice addition (invoice)
   - Visual status indicators for return completion
 - ✅ `EditableLinesClient` - Clean separation of Items box and Catalog section
-- ✅ `FulfillmentLinesClient` - With inline SWR fetcher and global mutate
+- ✅ `PreparationLinesClient` - With inline SWR fetcher and global mutate
 - ✅ `BookingMetaClient` - With SSR-safe student toggle broadcast + **payment method support**
 - ✅ `MobilePickingClient` - **Package grouping with accessory separation**
 - ✅ `ReturnClient` - **Package visibility with separate accessory tracking**
@@ -169,7 +169,7 @@
    - Payment method selection in booking form
    - Automatic deposit calculation for card payments
    - Real-time deposit display (1-day cost)
-   - Applied to both review and fulfillment pages
+  - Applied to both review and preparation pages
 
 5. **✅ FIXED: Deal Pricing System**
    - **ROOT CAUSE IDENTIFIED:** Student deal prices missing from database
@@ -177,7 +177,7 @@
    - Enhanced `computeLinePrice()` to select correct deal price based to student status
    - Updated seed script to import both normal and student deal prices
    - Deal prices now automatically apply when quantity thresholds are met
-   - Fixed on both review and fulfillment pages
+  - Fixed on both review and preparation pages
 
 ### 🛠️ **Technical Achievements**
 - ✅ **3 Database Migrations Applied:**
@@ -212,11 +212,11 @@
   - Store customers with booking history tracking
   - Automatic customer detection/creation from email bookings
   - Replace current customer input with database lookup
-  - Integration across create/review/fulfill pages
+  - Integration across create/review/prep pages
 - [ ] **Student union sections and committees**
   - Add sections and committees to customer database
   - Allow customer assignment to committees
-  - Email-based committee assignment (auto-assign when booking email matches committee email)
+  - ✅ Email-based committee assignment (auto-assign when booking email matches committee email)
   - Prevent customer record merging for committee-based bookings
 
 #### Mobile Warehouse Operations ⭐ **PARTIALLY COMPLETE**
@@ -235,6 +235,9 @@
   - ✅ Card payments: deduct damage costs from deposit amount
   - ✅ Invoice payments: add damage costs to invoice total
   - ✅ Damage cost calculation database with repair status management
+  - ✅ Package return workflow expands every package component so staff can log per-item quantities, comments, and customer-charged damage costs.
+  - ✅ Damage records hold counted products out of inventory until marked repaired or replaced, with monthly and all-time charge trackers in the damage report dashboard.
+  - ✅ Preparation page accessory management with add/edit support, even after bookings are marked OUT.
 
 #### Business Logic Fixes
 - [ ] **Gaffatejp purchase vs rental handling**
@@ -245,7 +248,7 @@
 
 #### Print Functionality
 - [ ] **Paper picklist with contract**
-  - Print picklist from fulfillment page (matching current system workflow)
+  - Print picklist from preparation page (matching current system workflow)
   - Contract printed on backside for customer signature
   - Maintain compatibility with existing economy department processes
 
@@ -266,7 +269,7 @@
 #### Staff Authentication & Tracking
 - [ ] **Personal login system**
   - Individual staff logins to track who made changes and picked orders
-  - Ability to assign person to picking in fulfillment page (manual assignment)
+  - Ability to assign person to picking in preparation page (manual assignment)
   - Automatic assignment when digital picking interface is used
   - Staff action audit logs
 
@@ -336,16 +339,16 @@ app/
     ui/
       bookings/[id]/route.ts  ← Booking data for review
       catalog/route.ts        ← Products/packages with availability
-      fulfillment/[id]/route.ts ← Fulfillment data
+      prep/[id]/route.ts ← Preparation data
   bookings/
     page.tsx                  ← Calendar view
     [id]/
       page.tsx                ← Review/approve page
       BookingMetaClient.tsx   ← Customer/dates/notes editor
       EditableLinesClient.tsx ← Items + Catalog
-      fulfill/
-        page.tsx              ← Fulfillment page
-        FulfillmentLinesClient.tsx ← Fulfillment UI
+      prep/
+        page.tsx              ← Preparation page
+        PreparationLinesClient.tsx ← Preparation UI
     incoming/page.tsx         ← PENDING bookings
     discarded/page.tsx        ← DECLINED bookings
   inventory/
@@ -390,7 +393,7 @@ prisma/
 
 ### 🔧 **Phase 3: Print & Integration (Month 2)**
 5. **Print & Email Systems**
-   - Add paper picklist printing from fulfillment page
+  - Add paper picklist printing from preparation page
    - Create email booking generation tool
    - Build economy department compatible invoice system
    - **Business Impact:** Maintain existing workflows while adding digital capabilities
@@ -414,7 +417,7 @@ prisma/
 - [x] Approving a booking creates allocations ✅
 - [x] Editing lines on approved booking updates allocations ✅
 - [x] Calendar shows bookings in correct date ranges ✅
-- [x] Fulfillment page loads and shows correct data ✅
+- [x] Preparation page loads and shows correct data ✅
 - [x] **Payment method selection works** ✅
 - [x] **Deposit calculations are accurate** ✅
 - [x] **Deal pricing works for students and normal customers** ✅

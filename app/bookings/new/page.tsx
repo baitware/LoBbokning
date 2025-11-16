@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { Search, User, Users } from 'lucide-react';
@@ -131,21 +132,42 @@ export default function NewBookingPage() {
         returnAt: atNoonLocalISO(returnDate),
       })
     });
-    const json = await res.json();
+    let json: any = null;
+    try {
+      json = await res.json();
+    } catch (parseErr) {
+      json = null;
+    }
     setBusy(false);
-    if (!json.ok) { setErr(json.error || 'Failed'); return; }
-    // New bookings should go directly to fulfillment for editing
-    r.push(`/bookings/${json.booking.id}/fulfill`);
+    if (!res.ok || !json?.ok) {
+      const message = json?.error || `Failed (${res.status})`;
+      setErr(message);
+      return;
+    }
+    // New bookings should go directly to preparation for editing
+    r.push(`/bookings/${json.booking.id}/prep`);
   }
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">New booking</h1>
-      {err && <div className="p-3 bg-red-50 text-red-700 rounded border border-red-200 text-sm">{err}</div>}
-      <form onSubmit={submit} className="bg-white rounded-xl shadow p-4 space-y-4 max-w-3xl">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <Link
+          href="/bookings"
+          className="inline-flex items-center rounded-full border px-4 py-2 text-sm font-medium text-gray-700 hover:border-gray-400"
+        >
+          Back to calendar
+        </Link>
+        <h1 className="text-3xl font-semibold text-gray-900">New booking</h1>
+      </div>
+
+      {err && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{err}</div>
+      )}
+
+      <form onSubmit={submit} className="space-y-6 rounded-xl border bg-white px-5 py-4 shadow-sm max-w-3xl">
         <div>
-          <label className="text-xs">Title</label>
-          <input name="title" className="border rounded px-2 py-1 w-full" />
+          <label className="text-xs text-gray-600">Title</label>
+          <input name="title" className="mt-1 w-full rounded border px-3 py-2" placeholder="Internal name" />
         </div>
 
         {/* Customer Search Section */}
@@ -266,25 +288,30 @@ export default function NewBookingPage() {
 
         {/* Booking Dates */}
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Booking Dates *</label>
+          <label className="text-sm font-medium text-gray-700">Booking dates *</label>
           <DateRangePicker
             pickupDate={pickupDate}
             returnDate={returnDate}
             onPickupChange={(date) => setPickupDate(date)}
             onReturnChange={(date) => setReturnDate(date)}
           />
-          <div className="text-xs text-gray-500">We pick up/return at 12:00. Closed Sundays.</div>
+          <div className="text-xs text-gray-500">Pickup/return at 12:00. Closed Sundays.</div>
         </div>
 
         <div>
-          <label className="text-xs">Notes</label>
-          <textarea name="notes" rows={3} className="border rounded px-2 py-1 w-full" />
+          <label className="text-xs text-gray-600">Notes</label>
+          <textarea name="notes" rows={3} className="mt-1 w-full rounded border px-3 py-2" placeholder="Internal notes" />
         </div>
         
-        <div className="flex justify-end gap-2">
-          <a href="/bookings" className="px-3 py-2 border rounded">Cancel</a>
-          <button className="px-3 py-2 bg-blue-600 text-white rounded" disabled={busy}>
-            {busy?'Creating…':'Create booking'}
+        <div className="flex justify-end gap-3">
+          <Link href="/bookings" className="inline-flex items-center rounded-full border px-4 py-2 text-sm font-medium text-gray-700 hover:border-gray-400">
+            Cancel
+          </Link>
+          <button
+            className="inline-flex items-center rounded-full bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+            disabled={busy}
+          >
+            {busy ? 'Creating…' : 'Create booking'}
           </button>
         </div>
       </form>

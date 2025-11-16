@@ -110,6 +110,22 @@ export default function CalendarClient() {
   const counts: Record<string, number> = data?.counts || {};
   const bookings: UIBooking[] = (data?.bookings || []) as UIBooking[];
 
+  const totalInView = daysList.reduce((sum, d) => sum + (counts[d] || 0), 0);
+  const summaryMetrics = [
+    {
+      label: 'On selected day',
+      value: counts[anchor] || 0,
+    },
+    {
+      label: 'Next day',
+      value: counts[addDays(anchor, 1)] || 0,
+    },
+    {
+      label: view === 'month' ? 'Total in this grid' : 'Total in this view',
+      value: totalInView,
+    },
+  ];
+
   function prev() {
     if (view === 'day') {
       setAnchor(addDays(anchor, -1));
@@ -154,87 +170,128 @@ export default function CalendarClient() {
   };
 
   return (
-    <div className="space-y-4">
-      {/* Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <button className="px-3 py-2 border rounded" onClick={prev}>←</button>
-          <div className="font-medium">{label}</div>
-          <button className="px-3 py-2 border rounded" onClick={next}>→</button>
-          <button className="ml-2 px-3 py-2 border rounded" onClick={()=>{ 
-            const currentToday = ymd(new Date()); 
-            setAnchor(currentToday); 
-          }}>Today</button>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-1">
+          <button
+            className="rounded-full border px-3 py-1 text-sm text-gray-700 hover:border-gray-400"
+            onClick={prev}
+          >
+            Prev
+          </button>
+          <button
+            className="rounded-full border px-3 py-1 text-sm text-gray-700 hover:border-gray-400"
+            onClick={next}
+          >
+            Next
+          </button>
+          <button
+            className="rounded-full border px-3 py-1 text-sm text-gray-700 hover:border-gray-400"
+            onClick={() => {
+              const currentToday = ymd(new Date());
+              setAnchor(currentToday);
+            }}
+          >
+            Today
+          </button>
         </div>
-        <div className="flex gap-2">
-          <button className={`px-3 py-2 rounded border ${view==='day'?'bg-gray-900 text-white':'bg-white'}`} onClick={()=>switchView('day')}>Day</button>
-          <button className={`px-3 py-2 rounded border ${view==='3day'?'bg-gray-900 text-white':'bg-white'}`} onClick={()=>switchView('3day')}>3 Days</button>
-          <button className={`px-3 py-2 rounded border ${view==='week'?'bg-gray-900 text-white':'bg-white'}`} onClick={()=>switchView('week')}>Week</button>
-          <button className={`px-3 py-2 rounded border ${view==='month'?'bg-gray-900 text-white':'bg-white'}`} onClick={()=>switchView('month')}>Month</button>
+        <p className="text-sm font-medium text-gray-800">{label}</p>
+        <div className="ml-auto flex flex-wrap items-center gap-2 text-sm">
+          {(['day', '3day', 'week', 'month'] as const).map((option) => (
+            <button
+              key={option}
+              onClick={() => switchView(option)}
+              className={`rounded-full border px-3 py-1 ${
+                view === option
+                  ? 'border-blue-500 bg-blue-50 text-blue-700'
+                  : 'border-gray-300 text-gray-700 hover:border-gray-400'
+              }`}
+            >
+              {option === '3day' ? '3 days' : option.charAt(0).toUpperCase() + option.slice(1)}
+            </button>
+          ))}
         </div>
       </div>
 
+      <dl className="grid grid-cols-1 gap-3 text-sm text-gray-700 sm:grid-cols-3">
+        {summaryMetrics.map((metric) => (
+          <div key={metric.label} className="rounded-xl border bg-white px-4 py-3 shadow-sm">
+            <dt className="text-xs uppercase tracking-wide text-gray-500">{metric.label}</dt>
+            <dd className="mt-1 text-2xl font-semibold text-gray-900">{metric.value}</dd>
+          </div>
+        ))}
+      </dl>
+
       {/* Month view grid */}
       {view === 'month' && (
-        <div className="bg-white rounded-xl shadow p-3">
-          <div className="grid grid-cols-7 text-xs text-gray-500 px-2 pb-2">
-            {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d => <div key={d} className="px-1">{d}</div>)}
+        <div className="rounded-xl border bg-white p-4 shadow-sm">
+          <div className="grid grid-cols-7 text-xs uppercase tracking-wide text-gray-500 pb-2">
+            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
+              <div key={d} className="px-1">
+                {d}
+              </div>
+            ))}
           </div>
           <div className="grid grid-cols-7 gap-2">
             {daysList.map((d) => {
               const dt = parseYMD(d);
               const inMonth = dt.getMonth() === parseYMD(anchor).getMonth();
               const isSun = dt.getDay() === 0;
-              
-              // Get bookings for this day
-              const dayBookings = bookings.filter(b => {
+
+              const dayBookings = bookings.filter((b) => {
                 const p = new Date(b.pickupAt);
                 const r = new Date(b.returnAt);
                 const d0 = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
-                const d1 = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()+1);
+                const d1 = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 1);
                 return p < d1 && r > d0;
               });
-              
+
               return (
                 <button
                   key={d}
-                  onClick={()=>gotoDay(d)}
-                  className={`text-left border rounded-lg p-2 h-32 hover:bg-gray-50 ${inMonth?'bg-white':'bg-gray-50'} ${isSun?'opacity-70':''}`}
+                  onClick={() => gotoDay(d)}
+                  className={`text-left rounded-lg border p-2 h-32 transition hover:border-gray-400 ${
+                    inMonth ? 'bg-white' : 'bg-gray-50 text-gray-400'
+                  } ${isSun ? 'opacity-70' : ''}`}
                 >
                   <div className="text-xs text-gray-500">{dt.getDate()}</div>
                   <div className="mt-1 space-y-1 max-h-24 overflow-y-auto">
-                    {dayBookings.slice(0, 4).map((b) => {
+                    {dayBookings.slice(0, 3).map((b) => {
                       const pickupDate = new Date(b.pickupAt);
                       const returnDate = new Date(b.returnAt);
                       const pickupDay = ymd(pickupDate);
                       const returnDay = ymd(returnDate);
                       const isPickupDay = pickupDay === d;
                       const isReturnDay = returnDay === d;
-                      
+
                       return (
                         <a
                           key={b.id}
-                          href={`/bookings/${b.id}/fulfill`}
-                          className={`block text-xs border rounded px-1 py-0.5 truncate ${statusBadge(b.status)} hover:opacity-80`}
-                          title={`${b.title || b.customer?.name || 'Booking'} - ${isPickupDay ? 'PICKUP' : ''} ${isReturnDay ? 'RETURN' : ''}`}
-                          onClick={(e) => e.stopPropagation()} // Prevent day navigation when clicking booking
+                          href={`/bookings/${b.id}/prep`}
+                          className={`block text-xs rounded border px-1 py-0.5 truncate ${statusBadge(
+                            b.status
+                          )}`}
+                          title={`${b.title || b.customer?.name || 'Booking'} - ${
+                            isPickupDay ? 'PICKUP' : ''
+                          } ${isReturnDay ? 'RETURN' : ''}`}
+                          onClick={(e) => e.stopPropagation()}
                         >
-                          <div className="flex justify-between items-center">
+                          <div className="flex justify-between items-center gap-1">
                             <span className="truncate">{b.title || b.customer?.name || 'Booking'}</span>
-                            <div className="flex gap-1 ml-1">
+                            <div className="flex gap-1">
                               {isPickupDay && (
-                                <span className="bg-blue-100 text-blue-800 text-[10px] px-1 rounded">P</span>
+                                <span className="rounded bg-blue-100 px-1 text-[10px] text-blue-800">P</span>
                               )}
                               {isReturnDay && (
-                                <span className="bg-green-100 text-green-800 text-[10px] px-1 rounded">R</span>
+                                <span className="rounded bg-green-100 px-1 text-[10px] text-green-700">R</span>
                               )}
                             </div>
                           </div>
                         </a>
                       );
                     })}
-                    {dayBookings.length > 4 && (
-                      <div className="text-[11px] text-gray-500">+{dayBookings.length - 4} more…</div>
+                    {dayBookings.length > 3 && (
+                      <div className="text-[11px] text-gray-500">+{dayBookings.length - 3} more…</div>
                     )}
                   </div>
                 </button>
@@ -246,50 +303,49 @@ export default function CalendarClient() {
 
       {/* Day / 3 Days / Week columns */}
       {(view === 'day' || view === '3day' || view === 'week') && (
-        <div className="bg-white rounded-xl shadow p-3">
-          <div className={`grid ${view==='day'?'grid-cols-1':view==='3day'?'grid-cols-3':'grid-cols-7'} gap-3`}>
-            {daysList.map(d => {
+        <div className="rounded-xl border bg-white p-4 shadow-sm">
+          <div className={`grid ${view === 'day' ? 'grid-cols-1' : view === '3day' ? 'grid-cols-3' : 'grid-cols-7'} gap-4`}>
+            {daysList.map((d) => {
               const thisDay = parseYMD(d);
-              // filter bookings overlapping this day
-              const dayBookings = bookings.filter(b => {
+              const dayBookings = bookings.filter((b) => {
                 const p = new Date(b.pickupAt);
                 const r = new Date(b.returnAt);
                 const d0 = new Date(thisDay.getFullYear(), thisDay.getMonth(), thisDay.getDate());
-                const d1 = new Date(thisDay.getFullYear(), thisDay.getMonth(), thisDay.getDate()+1);
-                // overlap if [p, r) intersects [d0, d1)
+                const d1 = new Date(thisDay.getFullYear(), thisDay.getMonth(), thisDay.getDate() + 1);
                 return p < d1 && r > d0;
               });
               return (
-                <div key={d} className="border rounded-lg p-3">
-                  <div className="font-medium text-sm mb-2">{formatDateHuman(thisDay)} ({dayBookings.length})</div>
-                  <div className={`space-y-2 overflow-auto pr-1 ${view === 'day' ? 'min-h-[80vh]' : view === '3day' ? 'min-h-[70vh]' : 'min-h-[60vh]'}`}>
+                <div
+                  key={d}
+                  className="rounded-xl border px-3 py-2"
+                >
+                  <div className="flex items-baseline justify-between text-sm">
+                    <span className="font-medium text-gray-900">{formatDateHuman(thisDay)}</span>
+                    <span className="text-xs text-gray-500">{dayBookings.length} entries</span>
+                  </div>
+                  <div className={`mt-3 space-y-2 overflow-auto pr-1 ${view === 'day' ? 'min-h-[70vh]' : view === '3day' ? 'min-h-[60vh]' : 'min-h-[50vh]'}`}>
                     {dayBookings.length === 0 && <div className="text-xs text-gray-500">No bookings</div>}
-                    {dayBookings.map(b => {
+                    {dayBookings.map((b) => {
                       const pickupDate = new Date(b.pickupAt);
                       const returnDate = new Date(b.returnAt);
                       const pickupDay = ymd(pickupDate);
                       const returnDay = ymd(returnDate);
                       const isPickupDay = pickupDay === d;
                       const isReturnDay = returnDay === d;
-                      
+
                       return (
-                        <a key={b.id} href={`/bookings/${b.id}/fulfill`} className={`block border rounded p-2 hover:bg-gray-50 relative ${statusBadge(b.status)}`}>
-                          {/* Pickup/Return indicators */}
-                          <div className="flex gap-1 mb-1">
-                            {isPickupDay && (
-                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-100 text-blue-800">
-                                PICKUP
-                              </span>
-                            )}
-                            {isReturnDay && (
-                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-100 text-green-800">
-                                RETURN
-                              </span>
-                            )}
+                        <a
+                          key={b.id}
+                          href={`/bookings/${b.id}/prep`}
+                          className={`block rounded-lg border px-3 py-2 text-sm ${statusBadge(b.status)}`}
+                        >
+                          <div className="flex gap-1 text-[11px] text-gray-600">
+                            {isPickupDay && <span className="rounded bg-blue-100 px-1 text-blue-700">pickup</span>}
+                            {isReturnDay && <span className="rounded bg-green-100 px-1 text-green-700">return</span>}
                           </div>
-                          <div className="text-sm font-medium truncate">{b.title || 'Booking'}</div>
+                          <div className="mt-1 font-medium text-gray-900 truncate">{b.title || 'Booking'}</div>
                           <div className="text-xs text-gray-600 truncate">{b.customer?.name || '—'}</div>
-                          <div className="text-[11px] text-gray-500">
+                          <div className="text-xs text-gray-500">
                             {formatDateHuman(pickupDate)} → {formatDateHuman(returnDate)}
                           </div>
                         </a>

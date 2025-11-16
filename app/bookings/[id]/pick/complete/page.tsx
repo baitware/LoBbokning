@@ -285,7 +285,7 @@ export default async function PickingCompletePage({ params }: { params: { id: st
         {/* Action buttons */}
         <div className="space-y-3">
           <a
-            href={`/bookings/${booking.id}/fulfill/print/contract`}
+            href={`/bookings/${booking.id}/prep/print/contract`}
             target="_blank"
             className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium"
           >
@@ -308,10 +308,10 @@ export default async function PickingCompletePage({ params }: { params: { id: st
           </Link>
 
           <Link
-            href={`/bookings/${booking.id}/fulfill`}
+            href={`/bookings/${booking.id}/prep`}
             className="w-full flex items-center justify-center px-4 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
           >
-            View Fulfillment
+            View Preparation
           </Link>
         </div>
 

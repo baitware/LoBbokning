@@ -32,11 +32,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Name and section are required' }, { status: 400 })
     }
 
+    const normalizedEmail = typeof email === 'string' && email.trim()
+      ? email.trim().toLowerCase()
+      : null
+
     const committee = await prisma.committee.create({
       data: {
         name,
         description,
-        email,
+        email: normalizedEmail,
         sectionId,
         active
       },

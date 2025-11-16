@@ -90,293 +90,263 @@ export default async function WarehouseOperationsPage() {
   const upcomingReturns = currentlyOut.filter(booking => 
     !booking.returnAt || new Date(booking.returnAt) >= today
   );
+  const todayLabel = formatDateHuman(today);
+  const statCards = [
+    {
+      label: 'Ready to pick',
+      value: readyForPicking.length,
+      chip: 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-200',
+      icon: Package,
+    },
+    {
+      label: 'Currently out',
+      value: currentlyOut.length,
+      chip: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-200',
+      icon: Clock,
+    },
+    {
+      label: 'Overdue returns',
+      value: overdueReturns.length,
+      chip: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-200',
+      icon: Undo2,
+    },
+    {
+      label: 'Due later',
+      value: upcomingReturns.length,
+      chip: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-200',
+      icon: CheckCircle,
+    },
+  ];
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Warehouse Operations</h1>
-          <p className="text-gray-600">Equipment pickup and return management</p>
-        </div>
-        <div className="flex items-center space-x-4">
-          <Link
-            href="/damage-reports"
-            className="px-3 py-2 bg-red-100 text-red-800 rounded-md hover:bg-red-200 text-sm font-medium"
-          >
-            Damage Reports
-          </Link>
-          <div className="text-sm text-gray-500">
-            {formatDateHuman(today)}
+      <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <div className="flex flex-wrap items-start gap-4">
+          <div className="space-y-1">
+            <p className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Warehouse</p>
+            <h1 className="text-3xl font-semibold text-gray-900 dark:text-gray-50">Warehouse Operations</h1>
+            <p className="text-sm text-gray-600 dark:text-gray-300">Equipment pickup and return management.</p>
+          </div>
+          <div className="ml-auto flex flex-col gap-3 text-sm sm:flex-row sm:items-center">
+            <Link
+              href="/damage-reports"
+              className="inline-flex items-center justify-center rounded-full border border-red-200 px-4 py-2 font-medium text-red-700 hover:border-red-300 dark:border-red-500/30 dark:text-red-200"
+            >
+              Damage Reports
+            </Link>
+            <div className="inline-flex items-center justify-center rounded-full border border-gray-200 px-4 py-2 text-gray-600 dark:border-gray-700 dark:text-gray-300">
+              {todayLabel}
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-          <div className="flex items-center space-x-2">
-            <Package className="w-5 h-5 text-blue-600" />
-            <span className="font-medium text-blue-900">Ready to Pick</span>
-          </div>
-          <div className="text-2xl font-bold text-blue-600 mt-1">
-            {readyForPicking.length}
-          </div>
-        </div>
-        
-        <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
-          <div className="flex items-center space-x-2">
-            <Clock className="w-5 h-5 text-orange-600" />
-            <span className="font-medium text-orange-900">Currently Out</span>
-          </div>
-          <div className="text-2xl font-bold text-orange-600 mt-1">
-            {currentlyOut.length}
-          </div>
-        </div>
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {statCards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <div
+              key={card.label}
+              className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900"
+            >
+              <div className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${card.chip}`}>
+                <Icon className="mr-2 h-4 w-4" />
+                {card.label}
+              </div>
+              <p className="mt-3 text-3xl font-semibold text-gray-900 dark:text-gray-50">{card.value}</p>
+            </div>
+          );
+        })}
+      </section>
 
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-          <div className="flex items-center space-x-2">
-            <Undo2 className="w-5 h-5 text-red-600" />
-            <span className="font-medium text-red-900">Overdue Returns</span>
-          </div>
-          <div className="text-2xl font-bold text-red-600 mt-1">
-            {overdueReturns.length}
-          </div>
-        </div>
-
-        <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-          <div className="flex items-center space-x-2">
-            <CheckCircle className="w-5 h-5 text-green-600" />
-            <span className="font-medium text-green-900">Due Today/Later</span>
-          </div>
-          <div className="text-2xl font-bold text-green-600 mt-1">
-            {upcomingReturns.length}
-          </div>
-        </div>
-      </div>
-
-      {/* Ready for Picking Section */}
-      <section className="bg-white rounded-lg shadow">
-        <div className="px-6 py-4 border-b border-gray-200">
-          <h2 className="text-lg font-semibold text-gray-900 flex items-center space-x-2">
-            <Package className="w-5 h-5 text-blue-600" />
-            <span>Ready for Pickup Today ({readyForPicking.length})</span>
+      <section className="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-4 dark:border-gray-800">
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-gray-50">
+            <Package className="h-5 w-5 text-blue-600" />
+            Ready for Pickup Today
           </h2>
+          <span className="text-sm text-gray-500 dark:text-gray-300">{readyForPicking.length} bookings</span>
         </div>
-        
         {readyForPicking.length === 0 ? (
-          <div className="p-6 text-center text-gray-500">
-            <Package className="w-12 h-12 text-gray-300 mx-auto mb-2" />
-            <p>No bookings ready for pickup today</p>
+          <div className="px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-300">
+            <Package className="mx-auto mb-3 h-10 w-10 text-gray-400" />
+            Nothing queued for today.
           </div>
         ) : (
-          <div className="divide-y divide-gray-200">
+          <div className="divide-y divide-gray-200 dark:divide-gray-800">
             {readyForPicking.map((booking) => {
               const itemCount = booking.lines.reduce((sum, line) => sum + line.qty, 0);
               const customerOrg = booking.customer?.section?.name || booking.customer?.committee?.name;
-              
               return (
-                <div key={booking.id} className="p-6 hover:bg-gray-50">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center space-x-3 mb-2">
-                        <div className="bg-blue-100 text-blue-800 text-xs font-medium px-2 py-1 rounded-full">
-                          #{booking.id.slice(-6)}
-                        </div>
-                        <div className="text-sm text-gray-600">
-                          <User className="w-4 h-4 inline mr-1" />
-                          {booking.customer?.name || 'No customer'}
-                          {customerOrg && <span className="ml-2 text-gray-400">({customerOrg})</span>}
-                        </div>
-                        {booking.customer?.isStudent && (
-                          <div className="bg-green-100 text-green-800 text-xs font-medium px-2 py-1 rounded-full">
-                            Student
-                          </div>
-                        )}
-                      </div>
-                      
-                      <div className="text-gray-600 text-sm mb-2">
-                        <div>Pickup: {formatDateHuman(booking.pickupAt)} • Return: {formatDateHuman(booking.returnAt)}</div>
-                        <div>Items: {itemCount} • Payment: {booking.paymentMethod}</div>
-                      </div>
-                      
-                      {booking.title && (
-                        <div className="text-sm font-medium text-gray-900 mb-2">
-                          {booking.title}
-                        </div>
+                <article key={booking.id} className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-2 text-sm">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+                      <span className="rounded-full bg-blue-100 px-2 py-1 text-blue-800 dark:bg-blue-500/20 dark:text-blue-200">
+                        #{booking.id.slice(-6)}
+                      </span>
+                      {booking.customer?.isStudent && (
+                        <span className="rounded-full bg-emerald-100 px-2 py-1 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200">
+                          Student
+                        </span>
                       )}
-                      
-                      <div className="text-sm text-gray-600">
-                        <div className="space-y-1">
-                          {booking.lines.slice(0, 3).map((line, idx) => (
-                            <div key={idx} className="flex items-center space-x-2">
-                              <span className="w-6 h-6 bg-gray-100 text-gray-600 rounded text-xs flex items-center justify-center">
-                                {line.qty}
-                              </span>
-                              <span>{line.product?.name || line.package?.name || line.rawLabel}</span>
-                            </div>
-                          ))}
-                          {booking.lines.length > 3 && (
-                            <div className="text-gray-400 text-xs">
-                              +{booking.lines.length - 3} more items
-                            </div>
-                          )}
-                        </div>
-                      </div>
+                      <span className="text-gray-500 dark:text-gray-300">
+                        Pickup {formatDateHuman(booking.pickupAt)} · Return {formatDateHuman(booking.returnAt)}
+                      </span>
                     </div>
-                    
-                    <div className="flex items-center space-x-2 ml-4">
-                      <Link
-                        href={`/bookings/${booking.id}/fulfill`}
-                        className="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
-                      >
-                        View Details
-                      </Link>
-                      <Link
-                        href={`/bookings/${booking.id}/pick`}
-                        className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700"
-                      >
-                        Start Picking
-                        <ArrowRight className="ml-1 w-4 h-4" />
-                      </Link>
+                    <p className="font-medium text-gray-900 dark:text-gray-50">
+                      <User className="mr-1 inline h-4 w-4 text-gray-400" />
+                      {booking.customer?.name || 'No customer'}
+                      {customerOrg && <span className="ml-2 text-gray-500 dark:text-gray-300">({customerOrg})</span>}
+                    </p>
+                    {booking.title && <p className="text-gray-700 dark:text-gray-200">{booking.title}</p>}
+                    <p className="text-gray-500 dark:text-gray-300">
+                      {itemCount} items · Payment {booking.paymentMethod ?? '—'}
+                    </p>
+                    <div className="space-y-1 text-gray-600 dark:text-gray-300">
+                      {booking.lines.slice(0, 3).map((line, idx) => (
+                        <div key={idx} className="flex items-center gap-2">
+                          <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-gray-100 text-xs font-semibold text-gray-600 dark:bg-gray-800 dark:text-gray-200">
+                            {line.qty}
+                          </span>
+                          <span>{line.product?.name || line.package?.name || line.rawLabel}</span>
+                        </div>
+                      ))}
+                      {booking.lines.length > 3 && (
+                        <span className="text-xs text-gray-400 dark:text-gray-400">
+                          +{booking.lines.length - 3} additional lines
+                        </span>
+                      )}
                     </div>
                   </div>
-                </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/bookings/${booking.id}/prep`}
+                      className="inline-flex items-center rounded-full border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:border-gray-400 dark:border-gray-700 dark:text-gray-200"
+                    >
+                      Review
+                    </Link>
+                    <Link
+                      href={`/bookings/${booking.id}/pick`}
+                      className="inline-flex items-center rounded-full bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700"
+                    >
+                      Start picking
+                      <ArrowRight className="ml-1 h-4 w-4" />
+                    </Link>
+                  </div>
+                </article>
               );
             })}
           </div>
         )}
       </section>
 
-      {/* Overdue Returns Section */}
       {overdueReturns.length > 0 && (
-        <section className="bg-white rounded-lg shadow border-l-4 border-red-500">
-          <div className="px-6 py-4 border-b border-gray-200 bg-red-50">
-            <h2 className="text-lg font-semibold text-red-900 flex items-center space-x-2">
-              <Undo2 className="w-5 h-5 text-red-600" />
-              <span>Overdue Returns ({overdueReturns.length})</span>
+        <section className="rounded-2xl border border-red-200 bg-white shadow-sm dark:border-red-500/30 dark:bg-gray-900">
+          <div className="flex items-center justify-between border-b border-red-200 px-5 py-4 dark:border-red-500/30">
+            <h2 className="flex items-center gap-2 text-lg font-semibold text-red-700 dark:text-red-200">
+              <Undo2 className="h-5 w-5" />
+              Overdue Returns
             </h2>
+            <span className="text-sm text-red-600 dark:text-red-200">{overdueReturns.length}</span>
           </div>
-          
-          <div className="divide-y divide-gray-200">
-            {overdueReturns.map((booking) => (
-              <div key={booking.id} className="p-6 hover:bg-gray-50">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center space-x-3 mb-2">
-                      <div className="bg-red-100 text-red-800 text-xs font-medium px-2 py-1 rounded-full">
+          <div className="divide-y divide-red-100 dark:divide-red-500/20">
+            {overdueReturns.map((booking) => {
+              const overdueDays = booking.returnAt
+                ? Math.ceil((today.getTime() - new Date(booking.returnAt).getTime()) / (1000 * 60 * 60 * 24))
+                : 0;
+              return (
+                <article key={booking.id} className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-2 text-sm">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+                      <span className="rounded-full bg-red-100 px-2 py-1 text-red-700 dark:bg-red-500/20 dark:text-red-200">
                         #{booking.id.slice(-6)}
-                      </div>
-                      <div className="text-sm text-gray-600">
-                        <User className="w-4 h-4 inline mr-1" />
-                        {booking.customer?.name || 'No customer'}
-                      </div>
-                      <div className="bg-red-100 text-red-800 text-xs font-medium px-2 py-1 rounded-full">
-                        OVERDUE
-                      </div>
-                    </div>
-                    
-                    <div className="text-red-600 text-sm mb-2 font-medium">
-                      Due: {formatDateHuman(booking.returnAt)} • 
-                      <span className="ml-1">
-                        {Math.ceil((today.getTime() - new Date(booking.returnAt!).getTime()) / (1000 * 60 * 60 * 24))} days overdue
+                      </span>
+                      <span className="rounded-full bg-red-100 px-2 py-1 text-red-700 dark:bg-red-500/20 dark:text-red-200">
+                        {overdueDays} day{overdueDays === 1 ? '' : 's'} overdue
                       </span>
                     </div>
-                    
-                    {booking.title && (
-                      <div className="text-sm font-medium text-gray-900 mb-2">
-                        {booking.title}
-                      </div>
-                    )}
+                    <p className="font-medium text-gray-900 dark:text-gray-50">
+                      <User className="mr-1 inline h-4 w-4 text-gray-400" />
+                      {booking.customer?.name || 'No customer'}
+                    </p>
+                    {booking.title && <p className="text-gray-700 dark:text-gray-200">{booking.title}</p>}
+                    <p className="text-gray-500 dark:text-gray-300">Due {formatDateHuman(booking.returnAt)}</p>
                   </div>
-                  
-                  <div className="flex items-center space-x-2 ml-4">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Link
-                      href={`/bookings/${booking.id}/fulfill`}
-                      className="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+                      href={`/bookings/${booking.id}/prep`}
+                      className="inline-flex items-center rounded-full border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:border-gray-400 dark:border-gray-700 dark:text-gray-200"
                     >
-                      View Details
+                      Review
                     </Link>
                     <Link
                       href={`/bookings/${booking.id}/return`}
-                      className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-red-600 border border-transparent rounded-md hover:bg-red-700"
+                      className="inline-flex items-center rounded-full bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-red-700"
                     >
-                      Process Return
-                      <ArrowRight className="ml-1 w-4 h-4" />
+                      Process return
+                      <ArrowRight className="ml-1 h-4 w-4" />
                     </Link>
                   </div>
-                </div>
-              </div>
-            ))}
+                </article>
+              );
+            })}
           </div>
         </section>
       )}
 
-      {/* Current Rentals Section */}
       {upcomingReturns.length > 0 && (
-        <section className="bg-white rounded-lg shadow">
-          <div className="px-6 py-4 border-b border-gray-200">
-            <h2 className="text-lg font-semibold text-gray-900 flex items-center space-x-2">
-              <Clock className="w-5 h-5 text-orange-600" />
-              <span>Current Rentals ({upcomingReturns.length})</span>
+        <section className="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+          <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
+            <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-gray-50">
+              <Clock className="h-5 w-5 text-orange-500" />
+              Current Rentals
             </h2>
+            <span className="text-sm text-gray-500 dark:text-gray-300">{upcomingReturns.length}</span>
           </div>
-          
-          <div className="divide-y divide-gray-200">
+          <div className="divide-y divide-gray-200 dark:divide-gray-800">
             {upcomingReturns.map((booking) => {
-              const isToday = booking.returnAt && 
-                new Date(booking.returnAt).toDateString() === today.toDateString();
-              
+              const isToday =
+                booking.returnAt && new Date(booking.returnAt).toDateString() === today.toDateString();
               return (
-                <div key={booking.id} className="p-6 hover:bg-gray-50">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center space-x-3 mb-2">
-                        <div className="bg-orange-100 text-orange-800 text-xs font-medium px-2 py-1 rounded-full">
-                          #{booking.id.slice(-6)}
-                        </div>
-                        <div className="text-sm text-gray-600">
-                          <User className="w-4 h-4 inline mr-1" />
-                          {booking.customer?.name || 'No customer'}
-                        </div>
-                        {isToday && (
-                          <div className="bg-yellow-100 text-yellow-800 text-xs font-medium px-2 py-1 rounded-full">
-                            DUE TODAY
-                          </div>
-                        )}
-                      </div>
-                      
-                      <div className="text-gray-600 text-sm mb-2">
-                        Return due: {formatDateHuman(booking.returnAt)} • Payment: {booking.paymentMethod}
-                      </div>
-                      
-                      {booking.title && (
-                        <div className="text-sm font-medium text-gray-900 mb-2">
-                          {booking.title}
-                        </div>
+                <article key={booking.id} className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-2 text-sm">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+                      <span className="rounded-full bg-orange-100 px-2 py-1 text-orange-700 dark:bg-orange-500/20 dark:text-orange-200">
+                        #{booking.id.slice(-6)}
+                      </span>
+                      {isToday && (
+                        <span className="rounded-full bg-yellow-100 px-2 py-1 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-100">
+                          Due today
+                        </span>
                       )}
                     </div>
-                    
-                    <div className="flex items-center space-x-2 ml-4">
-                      <Link
-                        href={`/bookings/${booking.id}/fulfill`}
-                        className="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
-                      >
-                        View Details
-                      </Link>
-                      <Link
-                        href={`/bookings/${booking.id}/return`}
-                        className={`inline-flex items-center px-4 py-2 text-sm font-medium text-white border border-transparent rounded-md ${
-                          isToday 
-                            ? 'bg-yellow-600 hover:bg-yellow-700' 
-                            : 'bg-green-600 hover:bg-green-700'
-                        }`}
-                      >
-                        Process Return
-                        <ArrowRight className="ml-1 w-4 h-4" />
-                      </Link>
-                    </div>
+                    <p className="font-medium text-gray-900 dark:text-gray-50">
+                      <User className="mr-1 inline h-4 w-4 text-gray-400" />
+                      {booking.customer?.name || 'No customer'}
+                    </p>
+                    {booking.title && <p className="text-gray-700 dark:text-gray-200">{booking.title}</p>}
+                    <p className="text-gray-500 dark:text-gray-300">
+                      Return {formatDateHuman(booking.returnAt)} · Payment {booking.paymentMethod ?? '—'}
+                    </p>
                   </div>
-                </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/bookings/${booking.id}/prep`}
+                      className="inline-flex items-center rounded-full border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:border-gray-400 dark:border-gray-700 dark:text-gray-200"
+                    >
+                      Review
+                    </Link>
+                    <Link
+                      href={`/bookings/${booking.id}/return`}
+                      className={`inline-flex items-center rounded-full px-4 py-2 text-sm font-medium text-white shadow-sm ${
+                        isToday ? 'bg-yellow-500 hover:bg-yellow-600' : 'bg-emerald-600 hover:bg-emerald-700'
+                      }`}
+                    >
+                      Process return
+                      <ArrowRight className="ml-1 h-4 w-4" />
+                    </Link>
+                  </div>
+                </article>
               );
             })}
           </div>

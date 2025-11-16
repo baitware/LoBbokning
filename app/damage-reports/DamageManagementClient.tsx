@@ -19,7 +19,8 @@ function RepairStatusModal({ record, onClose, onUpdateStatus }: RepairStatusModa
     { value: 'repairable', label: 'Repairable', color: 'bg-blue-100 text-blue-800' },
     { value: 'needs_repair', label: 'Needs Repair', color: 'bg-orange-100 text-orange-800' },
     { value: 'total_loss', label: 'Total Loss', color: 'bg-red-200 text-red-900' },
-    { value: 'repaired', label: 'Repaired', color: 'bg-green-100 text-green-800' }
+    { value: 'repaired', label: 'Repaired', color: 'bg-green-100 text-green-800' },
+    { value: 'replaced', label: 'Replaced', color: 'bg-purple-100 text-purple-800' }
   ];
 
   const handleSubmit = () => {
@@ -53,14 +54,20 @@ function RepairStatusModal({ record, onClose, onUpdateStatus }: RepairStatusModa
             </div>
             <div>
               <strong>Item:</strong> {
+                record.product?.name ||
                 record.bookingLine?.product?.name || 
                 record.bookingLine?.package?.name || 
                 record.bookingLine?.rawLabel || 
                 'Unknown Item'
               }
             </div>
+            {record.heldQty > 0 && (
+              <div className="text-sm text-gray-600">
+                <strong>Inventory Hold:</strong> {record.heldQty} unit(s) currently {record.inventoryReleased ? 'back in stock' : 'outside inventory'}
+              </div>
+            )}
             <div>
-              <strong>Cost:</strong> {(record.costCents / 100).toFixed(2)} SEK
+              <strong>Customer Charge:</strong> {(record.costCents / 100).toFixed(2)} SEK
             </div>
             <div>
               <strong>Description:</strong>
@@ -134,13 +141,15 @@ interface DamageManagementClientProps {
 }
 
 export default function DamageManagementClient({ damageRecords }: DamageManagementClientProps) {
-  const [filter, setFilter] = useState<'all' | 'needs_assessment' | 'needs_repair' | 'repaired'>('all');
+  const [filter, setFilter] = useState<'all' | 'needs_assessment' | 'needs_repair' | 'total_loss' | 'repaired' | 'replaced'>('all');
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
 
   const filteredRecords = damageRecords.filter(record => {
     if (filter === 'needs_assessment') return record.repairStatus === 'needs_assessment';
     if (filter === 'needs_repair') return record.repairStatus === 'needs_repair';
+    if (filter === 'total_loss') return record.repairStatus === 'total_loss';
     if (filter === 'repaired') return record.repairStatus === 'repaired';
+    if (filter === 'replaced') return record.repairStatus === 'replaced';
     return true;
   });
 
@@ -185,6 +194,7 @@ export default function DamageManagementClient({ damageRecords }: DamageManageme
       case 'needs_repair': return 'bg-orange-100 text-orange-800';
       case 'total_loss': return 'bg-red-200 text-red-900';
       case 'repaired': return 'bg-green-100 text-green-800';
+      case 'replaced': return 'bg-purple-100 text-purple-800';
       default: return 'bg-gray-100 text-gray-800';
     }
   };
@@ -196,6 +206,7 @@ export default function DamageManagementClient({ damageRecords }: DamageManageme
       case 'needs_repair': return 'Needs Repair';
       case 'total_loss': return 'Total Loss';
       case 'repaired': return 'Repaired';
+      case 'replaced': return 'Replaced';
       default: return status;
     }
   };
@@ -230,12 +241,28 @@ export default function DamageManagementClient({ damageRecords }: DamageManageme
             Needs Repair ({damageRecords.filter(r => r.repairStatus === 'needs_repair').length})
           </button>
           <button
+            onClick={() => setFilter('total_loss')}
+            className={`px-3 py-1 rounded-md text-sm font-medium ${
+              filter === 'total_loss' ? 'bg-red-200 text-red-900' : 'bg-gray-100 text-gray-700'
+            }`}
+          >
+            Total Loss ({damageRecords.filter(r => r.repairStatus === 'total_loss').length})
+          </button>
+          <button
             onClick={() => setFilter('repaired')}
             className={`px-3 py-1 rounded-md text-sm font-medium ${
               filter === 'repaired' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-700'
             }`}
           >
             Repaired ({damageRecords.filter(r => r.repairStatus === 'repaired').length})
+          </button>
+          <button
+            onClick={() => setFilter('replaced')}
+            className={`px-3 py-1 rounded-md text-sm font-medium ${
+              filter === 'replaced' ? 'bg-purple-100 text-purple-800' : 'bg-gray-100 text-gray-700'
+            }`}
+          >
+            Replaced ({damageRecords.filter(r => r.repairStatus === 'replaced').length})
           </button>
         </div>
       </div>
@@ -258,10 +285,13 @@ export default function DamageManagementClient({ damageRecords }: DamageManageme
                 Item
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Inventory
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Type
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Cost
+                Customer Charge
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Repair Status
@@ -278,7 +308,7 @@ export default function DamageManagementClient({ damageRecords }: DamageManageme
                   {formatDateHuman(record.createdAt)}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-blue-600">
-                  <a href={`/bookings/${record.bookingId}/fulfill`} className="hover:underline">
+                  <a href={`/bookings/${record.bookingId}/prep`} className="hover:underline">
                     #{record.bookingId.slice(-6)}
                   </a>
                 </td>
@@ -286,10 +316,20 @@ export default function DamageManagementClient({ damageRecords }: DamageManageme
                   {record.booking?.customer?.name || 'Unknown'}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                  {record.bookingLine?.product?.name || 
+                  {record.product?.name ||
+                   record.bookingLine?.product?.name || 
                    record.bookingLine?.package?.name || 
                    record.bookingLine?.rawLabel || 
                    'Unknown Item'}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  {record.heldQty > 0 ? (
+                    <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${record.inventoryReleased ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-yellow-50 text-yellow-800 border border-yellow-200'}`}>
+                      {record.inventoryReleased ? `Back in stock (${record.heldQty})` : `On hold (${record.heldQty})`}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-gray-500">Not tracked</span>
+                  )}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${getDamageTypeColor(record.damageType)}`}>

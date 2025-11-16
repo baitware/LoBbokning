@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import useSWR from 'swr';
+import { Search } from 'lucide-react';
 import CustomerEditModal from '@/components/CustomerEditModal';
 import CustomerHistoryModal from '@/components/CustomerHistoryModal';
 import { formatDateHuman } from '@/lib/date-format';
@@ -74,115 +75,100 @@ export default function CustomerManagementClient() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header Actions */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex-1 max-w-lg">
-          <input
-            type="text"
-            placeholder="Search customers by name, email, section, or committee..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-          {searchQuery.length > 0 && searchQuery.length < 2 && (
-            <p className="text-sm text-gray-500 mt-1">Type at least 2 characters to search</p>
-          )}
+    <div className="space-y-5">
+      <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+          <div className="w-full flex-1">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Search customers by name, email, section, or committee"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full rounded-full border border-gray-200 bg-gray-50 px-9 py-2 text-sm text-gray-900 placeholder:text-gray-500 focus:border-blue-600 focus:bg-white focus:outline-none"
+              />
+            </div>
+            {searchQuery.length > 0 && searchQuery.length < 2 && (
+              <p className="mt-2 text-xs text-gray-500">Type at least 2 characters to search</p>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setShowCreateModal(true)}
+              className="inline-flex items-center rounded-full bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700"
+            >
+              Add customer
+            </button>
+          </div>
         </div>
-        
-        <button
-          onClick={() => setShowCreateModal(true)}
-          className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-        >
-          Add Customer
-        </button>
-      </div>
+      </section>
 
-      {/* Loading State */}
-      {isLoading && (
-        <div className="text-center py-8">
-          <div className="text-gray-500">Loading customers...</div>
-        </div>
-      )}
+      <section className="rounded-2xl border border-gray-200 bg-white shadow-sm">
+        {isLoading && (
+          <div className="p-8 text-center text-sm text-gray-500">Loading customers…</div>
+        )}
 
-      {/* Error State */}
-      {error && (
-        <div className="bg-red-50 border border-red-200 rounded-md p-4">
-          <div className="text-red-800">Failed to load customers. Please try again.</div>
-        </div>
-      )}
+        {error && (
+          <div className="border-b border-red-100 bg-red-50 p-4 text-sm text-red-700">
+            Failed to load customers. Please try again.
+          </div>
+        )}
 
-      {/* No Results */}
-      {!isLoading && !error && customers.length === 0 && searchQuery.length >= 2 && (
-        <div className="text-center py-8">
-          <div className="text-gray-500">No customers found matching "{searchQuery}"</div>
-        </div>
-      )}
+        {!isLoading && !error && customers.length === 0 && (
+          <div className="p-8 text-center text-sm text-gray-500">
+            {searchQuery.length >= 2
+              ? <>No customers found matching “{searchQuery}”.</>
+              : 'No customers yet.'}
+          </div>
+        )}
 
-      {/* Customer Table */}
-      {!isLoading && customers.length > 0 && (
-        <div className="bg-white rounded-lg shadow overflow-hidden">
+        {!isLoading && !error && customers.length > 0 && (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-gray-100 text-sm">
+              <thead className="bg-gray-50 text-gray-500">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/4">
-                    Customer
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/6">
-                    Contact
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/8">
-                    Status
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/6">
-                    Organization
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/12">
-                    Bookings
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/8">
-                    Revenue
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/8">
-                    Last Booking
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/8">
-                    Actions
-                  </th>
+                  <th className="px-4 py-3 text-left font-semibold">Customer</th>
+                  <th className="px-4 py-3 text-left font-semibold">Contact</th>
+                  <th className="px-4 py-3 text-left font-semibold">Status</th>
+                  <th className="px-4 py-3 text-left font-semibold">Organization</th>
+                  <th className="px-4 py-3 text-left font-semibold">Bookings</th>
+                  <th className="px-4 py-3 text-left font-semibold">Revenue</th>
+                  <th className="px-4 py-3 text-left font-semibold">Last booking</th>
+                  <th className="px-4 py-3 text-left font-semibold">Actions</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="divide-y divide-gray-50 text-gray-900">
                 {customers.map((customer) => (
-                  <tr key={customer.id} className="hover:bg-gray-50">
+                  <tr key={customer.id} className="transition hover:bg-gray-50">
                     <td className="px-4 py-4">
                       <div className="min-w-0">
-                        <div className="text-sm font-medium text-gray-900 truncate">{customer.name}</div>
-                        <div className="text-sm text-gray-500 truncate">{customer.email}</div>
+                        <p className="font-medium text-gray-900">{customer.name}</p>
+                        <p className="text-xs text-gray-500">{customer.email}</p>
                       </div>
                     </td>
-                    <td className="px-4 py-4">
-                      <div className="text-sm text-gray-900 truncate">
-                        {customer.phone || 'No phone'}
-                      </div>
+                    <td className="px-4 py-4 text-gray-600">
+                      {customer.phone || <span className="text-xs text-gray-400">No phone</span>}
                     </td>
                     <td className="px-4 py-4">
-                      <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
-                        customer.isStudent 
-                          ? 'bg-blue-100 text-blue-800' 
-                          : 'bg-gray-100 text-gray-800'
-                      }`}>
+                      <span
+                        className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${
+                          customer.isStudent
+                            ? 'bg-blue-50 text-blue-700'
+                            : 'bg-gray-100 text-gray-600'
+                        }`}
+                      >
                         {customer.isStudent ? 'Student' : 'Regular'}
                       </span>
                     </td>
-                    <td className="px-4 py-4">
+                    <td className="px-4 py-4 text-sm text-gray-600">
                       {customer.isStudent && (customer.section || customer.committee) ? (
-                        <div className="text-sm min-w-0">
+                        <div className="space-y-0.5">
                           {customer.section && (
-                            <div className="text-gray-900 truncate">{customer.section.name}</div>
+                            <p className="font-medium text-gray-900">{customer.section.name}</p>
                           )}
                           {customer.committee && (
-                            <div className="text-gray-500 text-xs truncate">{customer.committee.name}</div>
+                            <p className="text-xs text-gray-500">{customer.committee.name}</p>
                           )}
                         </div>
                       ) : customer.isStudent ? (
@@ -191,43 +177,42 @@ export default function CustomerManagementClient() {
                         <span className="text-xs text-gray-400">—</span>
                       )}
                     </td>
-                    <td className="px-4 py-4 text-sm text-gray-900">
+                    <td className="px-4 py-4 font-medium">
                       {customer.totalBookings || customer._count.bookings}
                     </td>
-                    <td className="px-4 py-4 text-sm text-gray-900">
-                      {formatCurrency(customer.totalRevenue || 0)}
-                    </td>
-                    <td className="px-4 py-4 text-sm text-gray-500">
-                      {formatDate(customer.lastBookingAt || null)}
-                    </td>
-                    <td className="px-4 py-4 text-sm text-gray-500">
-                      <button
-                        onClick={() => setEditingCustomer(customer)}
-                        className="text-blue-600 hover:text-blue-900 mr-3"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => setHistoryCustomer(customer)}
-                        className="text-gray-600 hover:text-gray-900"
-                      >
-                        History
-                      </button>
+                    <td className="px-4 py-4 font-medium">{formatCurrency(customer.totalRevenue || 0)}</td>
+                    <td className="px-4 py-4 text-gray-500">{formatDate(customer.lastBookingAt || null)}</td>
+                    <td className="px-4 py-4">
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          onClick={() => setEditingCustomer(customer)}
+                          className="inline-flex items-center rounded-full border border-gray-300 px-3 py-1 text-xs font-medium text-gray-700 hover:border-gray-400"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          onClick={() => setHistoryCustomer(customer)}
+                          className="inline-flex items-center rounded-full border border-gray-200 px-3 py-1 text-xs font-medium text-gray-600 hover:border-gray-300"
+                        >
+                          History
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Show total count */}
-      {!isLoading && customers.length > 0 && (
-        <div className="text-sm text-gray-500 text-center">
-          {searchQuery.length >= 2 ? `Found ${customers.length} customers` : `Total: ${customers.length} customers`}
-        </div>
-      )}
+        {!isLoading && customers.length > 0 && (
+          <div className="border-t border-gray-100 px-4 py-3 text-xs text-gray-500">
+            {searchQuery.length >= 2
+              ? `Found ${customers.length} customers`
+              : `Showing ${customers.length} customers`}
+          </div>
+        )}
+      </section>
 
       {/* Customer History Modal */}
       {historyCustomer && (

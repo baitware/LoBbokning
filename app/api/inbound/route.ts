@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
 import { BookingStatus } from '@prisma/client';
 import { BOOKING_SOURCES, API_ERRORS, DEFAULT_VALUES } from '@/lib/constants';
+import { findOrCreateCustomer } from '@/lib/customer-utils';
+import { prisma } from '@/lib/prisma';
 
 const RX = /<!--BOOKING_JSON:([\s\S]*?):END-->/;
 
@@ -33,23 +34,21 @@ export async function POST(req: NextRequest) {
 
     const externalRef = body['message_id'] || body?.headers?.['message-id'] || null;
 
+    const customerEmail = payload.customer?.email;
+    if (!customerEmail) {
+      return NextResponse.json({ ok: false, error: API_ERRORS.MISSING_CUSTOMER_EMAIL }, { status: 400 });
+    }
+
     const name = payload.customer?.fullName ||
                  [payload.customer?.firstName, payload.customer?.lastName].filter(Boolean).join(' ') ||
                  payload.customer?.email || 'Customer';
 
-    const cust = await prisma.customer.upsert({
-      where: { email: payload.customer?.email },
-      update: { 
-        name,
-        isStudent: payload.customer?.isStudent ?? undefined,
-      },
-      create: { 
-        name, 
-        email: payload.customer?.email, 
-        phone: payload.customer?.telephone ?? null,
-        isStudent: payload.customer?.isStudent ?? false,
-      },
-    });
+    const cust = await findOrCreateCustomer(
+      customerEmail,
+      name,
+      payload.customer?.telephone ?? null,
+      typeof payload.customer?.isStudent === 'boolean' ? payload.customer?.isStudent : undefined
+    );
 
     // Validate dates
     const pickupAt = parseDate(payload.pickup_at);

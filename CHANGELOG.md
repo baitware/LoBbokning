@@ -78,7 +78,7 @@ onClose={() => {
 
 ### 1. ✅ Added Search Bar to Catalog Section
 **Files Modified:**
-- `app/bookings/[id]/fulfill/FulfillmentLinesClient.tsx`
+- `app/bookings/[id]/prep/PreparationLinesClient.tsx`
 - `app/bookings/[id]/EditableLinesClient.tsx`
 
 **Changes:**
@@ -218,7 +218,7 @@ The catalog already refreshes every 2 seconds (`refreshInterval: 2000`) to show 
 ---
 
 ## Files Changed Summary
-1. `app/bookings/[id]/fulfill/FulfillmentLinesClient.tsx` - Search bar + filtered products
+1. `app/bookings/[id]/prep/PreparationLinesClient.tsx` - Search bar + filtered products
 2. `app/bookings/[id]/EditableLinesClient.tsx` - Search bar + filtered products
 3. `app/api/bookings/[id]/lines/route.ts` - Duplicate detection logic
 4. `app/bookings/[id]/BookingMetaClient.tsx` - Sunday validation

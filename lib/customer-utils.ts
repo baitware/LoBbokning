@@ -1,4 +1,5 @@
 // lib/customer-utils.ts
+import type { Prisma } from '@prisma/client';
 import { prisma } from './prisma';
 
 /**
@@ -110,26 +111,141 @@ export async function updateAllCustomerStats() {
 }
 
 /**
- * Find or create customer by email
+ * Normalize email casing/whitespace
  */
-export async function findOrCreateCustomer(email: string, name?: string, phone?: string, isStudent: boolean = false) {
-  return await prisma.customer.upsert({
-    where: { email },
-    update: {
-      name: name || undefined,
-      phone: phone || undefined,
-      isStudent: isStudent || undefined,
+function normalizeEmail(email?: string | null) {
+  if (!email) return null;
+  const trimmed = email.trim();
+  return trimmed ? trimmed.toLowerCase() : null;
+}
+
+async function lookupCommitteeByEmail(email: string | null) {
+  if (!email) return null;
+  const normalized = normalizeEmail(email);
+  const primary = normalized
+    ? await prisma.committee.findFirst({
+        where: {
+          active: true,
+          email: normalized,
+        },
+        select: {
+          id: true,
+          sectionId: true,
+        },
+      })
+    : null;
+
+  if (primary) return primary;
+
+  if (normalized && normalized !== email) {
+    return prisma.committee.findFirst({
+      where: {
+        active: true,
+        email,
+      },
+      select: {
+        id: true,
+        sectionId: true,
+      },
+    });
+  }
+
+  return null;
+}
+
+const customerInclude = {
+  _count: {
+    select: { bookings: true },
+  },
+} as const;
+
+/**
+ * Find or create customer by email, auto-assigning committees/sections when emails match
+ */
+export async function findOrCreateCustomer(
+  email: string,
+  name?: string,
+  phone?: string | null,
+  isStudent?: boolean,
+) {
+  const normalizedEmail = normalizeEmail(email);
+  if (!normalizedEmail) {
+    throw new Error('Email is required to create or find a customer');
+  }
+
+  let existing = await prisma.customer.findFirst({
+    where: {
+      email: normalizedEmail,
     },
-    create: {
-      email,
-      name: name || email,
-      phone: phone || null,
-      isStudent,
-    },
-    include: {
-      _count: {
-        select: { bookings: true }
+    include: customerInclude,
+  });
+
+  if (!existing && normalizedEmail !== email) {
+    existing = await prisma.customer.findFirst({
+      where: { email },
+      include: customerInclude,
+    });
+  }
+
+  const cleanedName = name?.trim() || undefined;
+  const cleanedPhone = typeof phone === 'string' ? phone.trim() : '';
+
+  if (existing) {
+    const updates: Prisma.CustomerUpdateInput = {};
+
+    if (existing.email !== normalizedEmail) {
+      updates.email = normalizedEmail;
+    }
+    if (cleanedName && cleanedName !== existing.name) {
+      updates.name = cleanedName;
+    }
+    if (cleanedPhone && cleanedPhone !== existing.phone) {
+      updates.phone = cleanedPhone;
+    }
+    if (typeof isStudent === 'boolean' && isStudent !== existing.isStudent) {
+      updates.isStudent = isStudent;
+    }
+
+    if ((!existing.committeeId || !existing.sectionId)) {
+      const assignment = await lookupCommitteeByEmail(normalizedEmail);
+      if (assignment) {
+        if (!existing.committeeId) {
+          updates.committee = { connect: { id: assignment.id } };
+        }
+        if (!existing.sectionId && assignment.sectionId) {
+          updates.section = { connect: { id: assignment.sectionId } };
+        }
       }
     }
+
+    if (Object.keys(updates).length === 0) {
+      return existing;
+    }
+
+    return prisma.customer.update({
+      where: { id: existing.id },
+      data: updates,
+      include: customerInclude,
+    });
+  }
+
+  const assignment = await lookupCommitteeByEmail(normalizedEmail);
+  const createData: Prisma.CustomerCreateInput = {
+    email: normalizedEmail,
+    name: cleanedName || normalizedEmail,
+    phone: cleanedPhone || null,
+    isStudent: isStudent ?? false,
+  };
+
+  if (assignment) {
+    createData.committee = { connect: { id: assignment.id } };
+    if (assignment.sectionId) {
+      createData.section = { connect: { id: assignment.sectionId } };
+    }
+  }
+
+  return prisma.customer.create({
+    data: createData,
+    include: customerInclude,
   });
 }

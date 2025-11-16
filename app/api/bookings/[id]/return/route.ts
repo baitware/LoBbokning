@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { ProductType } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 
 function determineDamageType(notes: string): string {
@@ -15,18 +16,91 @@ function determineDamageType(notes: string): string {
   }
 }
 
+type ComponentReturnPayload = {
+  qtyReturned?: number;
+  isDamaged?: boolean;
+  damagedQty?: number;
+  damageNotes?: string;
+  damageCost?: number;
+};
+
+function componentKey(lineId: string, productId: string) {
+  return `${lineId}::${productId}`;
+}
+
+async function createDamageRecord({
+  bookingId,
+  bookingLineId,
+  product,
+  description,
+  costCents,
+  damagedQty,
+}: {
+  bookingId: string;
+  bookingLineId: string;
+  product?: { id: string; type: ProductType } | null;
+  description?: string;
+  costCents: number;
+  damagedQty: number;
+}) {
+  const holdQty = product && product.type === ProductType.COUNTED ? damagedQty : 0;
+
+  if (product?.id && holdQty > 0) {
+    await prisma.product.update({
+      where: { id: product.id },
+      data: { qtyOnHand: { decrement: holdQty } },
+    });
+  }
+
+  await prisma.damageRecord.create({
+    data: {
+      bookingId,
+      bookingLineId,
+      productId: product?.id ?? null,
+      damageType: determineDamageType(description || ''),
+      description: description || 'Damage noted during return',
+      costCents,
+      isProcessed: false,
+      heldQty: holdQty,
+      inventoryReleased: holdQty === 0,
+    },
+  } as any);
+}
+
+function clampNumber(value: unknown, min = 0) {
+  const parsed = typeof value === 'number' ? value : Number(value || 0);
+  if (Number.isNaN(parsed)) return min;
+  return Math.max(min, parsed);
+}
+
 export async function POST(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
-    const { returnItems, damageItems, totalDamageCost } = await request.json();
+    const {
+      returnItems = {},
+      damageItems = {},
+      accessoryReturns = {},
+      componentReturns = {},
+    } = await request.json();
 
-    // Get the booking to check current status
     const booking = await prisma.booking.findUnique({
       where: { id: params.id },
       include: {
-        lines: true
+        lines: {
+          include: {
+            product: true,
+            package: {
+              include: {
+                items: {
+                  include: { product: true }
+                }
+              }
+            }
+          }
+        },
+        accessories: true
       }
     });
 
@@ -34,64 +108,104 @@ export async function POST(
       return NextResponse.json({ error: 'Booking not found' }, { status: 404 });
     }
 
-    // Process each line with return and damage information
-    for (const line of booking.lines) {
-      const returnQty = returnItems[line.id] || 0;
-      const damageInfo = damageItems[line.id] || { isDamaged: false, notes: '', cost: 0 };
+    const existingDamageRecords = await prisma.damageRecord.findMany({
+      where: { bookingId: params.id },
+      select: { id: true, productId: true, heldQty: true, inventoryReleased: true },
+    });
 
-      // Update the booking line with return information
-      const updateData: any = {};
-      
-      if (returnQty >= 0) {
-        updateData.qtyReturned = returnQty;
-        updateData.returnedAt = returnQty > 0 ? new Date() : null;
+    if (existingDamageRecords.length > 0) {
+      const adjustments: Record<string, number> = {};
+      for (const record of existingDamageRecords) {
+        if (record.productId && record.heldQty > 0 && !record.inventoryReleased) {
+          adjustments[record.productId] = (adjustments[record.productId] || 0) + record.heldQty;
+        }
       }
-      
-      if (damageInfo.isDamaged) {
-        updateData.isDamaged = true;
-        updateData.damageNotes = damageInfo.notes || null;
-        updateData.damageCost = damageInfo.cost || null;
+      await prisma.damageRecord.deleteMany({ where: { bookingId: params.id } });
+      await Promise.all(
+        Object.entries(adjustments).map(([productId, qty]) =>
+          prisma.product.update({
+            where: { id: productId },
+            data: { qtyOnHand: { increment: qty } },
+          })
+        )
+      );
+    }
+
+    let totalDamageCost = 0;
+    let allReturned = true;
+
+    for (const line of booking.lines) {
+      const damageInfo = damageItems[line.id] || { isDamaged: false, notes: '', cost: 0 };
+      let qtyReturned = clampNumber(returnItems[line.id] ?? 0);
+      let lineDamageCost = 0;
+      let hasDamage = false;
+
+      if (line.package) {
+        const packageResult = await processPackageComponents({
+          bookingId: params.id,
+          line,
+          componentReturns,
+        });
+        qtyReturned = packageResult.qtyReturned;
+        lineDamageCost += packageResult.damageCost;
+        hasDamage = packageResult.hasDamage;
+        if (!packageResult.allComponentsReturned) {
+          allReturned = false;
+        }
       } else {
-        updateData.isDamaged = false;
-        updateData.damageNotes = null;
-        updateData.damageCost = null;
+        if (qtyReturned < line.qty) {
+          allReturned = false;
+        }
       }
+
+      if (damageInfo.isDamaged && clampNumber(damageInfo.cost) > 0) {
+        hasDamage = true;
+        const damageCost = clampNumber(damageInfo.cost);
+        lineDamageCost += damageCost;
+        await createDamageRecord({
+          bookingId: params.id,
+          bookingLineId: line.id,
+          product: line.product ? { id: line.product.id, type: line.product.type as ProductType } : null,
+          description: damageInfo.notes,
+          costCents: damageCost,
+          damagedQty: clampNumber(damageInfo.damagedQty ?? qtyReturned > 0 ? 1 : 0) || 1,
+        });
+      }
+
+      totalDamageCost += lineDamageCost;
+
+      const updateData: Record<string, unknown> = {
+        qtyReturned,
+        returnedAt: qtyReturned > 0 ? new Date() : null,
+        isDamaged: hasDamage,
+        damageNotes: hasDamage ? (damageInfo.notes || 'Refer to damage records') : null,
+        damageCost: lineDamageCost > 0 ? lineDamageCost : null,
+      };
 
       await prisma.bookingLine.update({
         where: { id: line.id },
-        data: updateData
+        data: updateData,
       });
-
-      // Create damage record if there's damage
-      if (damageInfo.isDamaged && damageInfo.cost > 0) {
-        try {
-          // Using any type to bypass TypeScript issue with new model
-          await (prisma as any).damageRecord.create({
-            data: {
-              bookingId: params.id,
-              bookingLineId: line.id,
-              damageType: determineDamageType(damageInfo.notes),
-              description: damageInfo.notes || 'Damage noted during return',
-              costCents: damageInfo.cost,
-              isProcessed: false
-            }
-          });
-        } catch (error) {
-          console.error('Error creating damage record:', error);
-          // Continue without failing the entire return process
-        }
-      }
     }
 
-    // Check if all items are fully returned
-    const allReturned = booking.lines.every(line => {
-      const returnQty = returnItems[line.id] || 0;
-      return returnQty >= line.qty;
-    });
+    // Update accessory returns if provided
+    if (booking.accessories?.length) {
+      await Promise.all(
+        booking.accessories.map(accessory => {
+          if (!(accessory.id in accessoryReturns)) return Promise.resolve();
+          const qty = clampNumber(accessoryReturns[accessory.id], 0);
+          return prisma.bookingAccessory.update({
+            where: { id: accessory.id },
+            data: {
+              qtyReturned: qty,
+            },
+          });
+        })
+      );
+    }
 
-    // Update booking status and add return timestamp if all items returned
-    const bookingUpdate: any = {
-      totalDamageCost: totalDamageCost > 0 ? totalDamageCost : null
+    const bookingUpdate: Record<string, unknown> = {
+      totalDamageCost: totalDamageCost > 0 ? totalDamageCost : null,
     };
 
     if (allReturned) {
@@ -104,7 +218,6 @@ export async function POST(
       data: bookingUpdate
     });
 
-    // Handle payment adjustments for damage costs
     if (totalDamageCost > 0) {
       await handleDamagePayment(booking, totalDamageCost);
     }
@@ -123,6 +236,63 @@ export async function POST(
       { status: 500 }
     );
   }
+}
+
+async function processPackageComponents({
+  bookingId,
+  line,
+  componentReturns,
+}: {
+  bookingId: string;
+  line: any;
+  componentReturns: Record<string, ComponentReturnPayload>;
+}) {
+  const packageItems = line.package?.items || [];
+  let packagesReturned = line.qty;
+  let hasDamage = false;
+  let damageCost = 0;
+  let allComponentsReturned = true;
+
+  for (const pkgItem of packageItems) {
+    const product = pkgItem.product;
+    if (!product?.id) continue;
+    const key = componentKey(line.id, product.id);
+    const state = componentReturns[key] || {};
+    const expectedQty = (line.qty || 1) * pkgItem.qty;
+    const qtyReturned = Math.min(expectedQty, clampNumber(state.qtyReturned, 0));
+    const perPackageQty = pkgItem.qty || 1;
+
+    const packagesForComponent = perPackageQty > 0 ? Math.floor(qtyReturned / perPackageQty) : 0;
+    packagesReturned = Math.min(packagesReturned, packagesForComponent);
+
+    if (qtyReturned < expectedQty) {
+      allComponentsReturned = false;
+    }
+
+    if (state.isDamaged) {
+      const damagedQty = Math.min(expectedQty, clampNumber(state.damagedQty, 0));
+      if (damagedQty > 0) {
+        hasDamage = true;
+        const componentCost = clampNumber(state.damageCost, 0);
+        damageCost += componentCost;
+        await createDamageRecord({
+          bookingId,
+          bookingLineId: line.id,
+          product: { id: product.id, type: product.type as ProductType },
+          description: state.damageNotes,
+          costCents: componentCost,
+          damagedQty,
+        });
+      }
+    }
+  }
+
+  return {
+    qtyReturned: Math.min(line.qty, packagesReturned),
+    damageCost,
+    hasDamage,
+    allComponentsReturned,
+  };
 }
 
 async function handleDamagePayment(booking: any, damageCost: number) {

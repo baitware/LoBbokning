@@ -59,6 +59,8 @@ type CatalogResponse = {
   packages: UIPackage[];
 };
 
+type CatalogTab = 'all' | 'sound' | 'lighting' | 'bild' | 'access' | 'packages';
+
 const fetcher = (u: string) => fetch(u).then((r) => r.json());
 
 export default function EditableLinesClient({ bookingId }: { bookingId: string }) {
@@ -396,6 +398,15 @@ export default function EditableLinesClient({ bookingId }: { bookingId: string }
 
 /* ---------------- Catalog Section ---------------- */
 
+type CatalogSectionProps = {
+  isStudent: boolean;
+  bookingId: string;
+  catalog?: CatalogResponse;
+  loading: boolean;
+  onAddProduct: (productId: string) => Promise<void>;
+  onAddPackage: (packageId: string) => Promise<void>;
+};
+
 function CatalogSection({
   isStudent,
   bookingId,
@@ -403,41 +414,55 @@ function CatalogSection({
   loading,
   onAddProduct,
   onAddPackage,
-}: {
-  isStudent: boolean;
-  bookingId: string;
-  catalog?: CatalogResponse;
-  loading: boolean;
-  onAddProduct: (productId: string) => Promise<void>;
-  onAddPackage: (packageId: string) => Promise<void>;
-}) {
-  const [tab, setTab] = useState<'all' | 'sound' | 'lighting' | 'bild' | 'access' | 'packages'>('all');
+}: CatalogSectionProps) {
+  const [tab, setTab] = useState<CatalogTab>('all');
+  const [search, setSearch] = useState('');
 
   const categories = catalog?.categories || [];
   const products = catalog?.products || [];
   const packages = catalog?.packages || [];
 
   const filteredProducts = useMemo(() => {
-    if (tab === 'all') return products;
-    if (tab === 'packages') return [];
-    
-    // Map tab to category slug
-    const slugMap: Record<string, string> = {
-      sound: 'sound',
-      lighting: 'lighting',
-      bild: 'bild',
-      access: 'access',
-    };
-    
-    const targetSlug = slugMap[tab];
-    if (!targetSlug) return products; // fallback
-    
-    return products.filter((p) => (p.category?.slug ?? 'uncategorized') === targetSlug);
-  }, [tab, products]);
+    let base = products;
+    if (tab !== 'all' && tab !== 'packages') {
+      const slugMap: Record<string, string> = {
+        sound: 'sound',
+        lighting: 'lighting',
+        bild: 'bild',
+        access: 'access',
+      };
+
+      const targetSlug = slugMap[tab];
+      if (targetSlug) {
+        base = products.filter((p) => (p.category?.slug ?? 'uncategorized') === targetSlug);
+      }
+    }
+
+    const query = search.trim().toLowerCase();
+    if (!query) return base;
+
+    return base.filter((p) => {
+      const name = (p.name || '').toLowerCase();
+      const sku = (p.sku || '').toLowerCase();
+      const category = p.category?.name?.toLowerCase() || '';
+      return name.includes(query) || sku.includes(query) || category.includes(query);
+    });
+  }, [tab, products, search]);
+
+  const filteredPackages = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return packages;
+
+    return packages.filter((pkg) => {
+      const name = (pkg.name || '').toLowerCase();
+      const sku = (pkg.sku || '').toLowerCase();
+      return name.includes(query) || sku.includes(query);
+    });
+  }, [packages, search]);
 
   return (
     <section className="bg-white rounded-xl shadow p-4 space-y-3 mt-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center gap-3">
         <h2 className="font-bold">Catalog</h2>
         <div className="flex gap-2">
           {(['all', 'sound', 'lighting', 'bild', 'access', 'packages'] as const).map((k) => (
@@ -461,6 +486,27 @@ function CatalogSection({
                 : 'Packages'}
             </button>
           ))}
+        </div>
+        <div className="ml-auto w-full sm:w-60">
+          <div className="relative">
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={
+                tab === 'packages' ? 'Search packages…' : 'Search by name, SKU, or category…'
+              }
+              className="w-full rounded border px-3 py-2 text-sm"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                className="absolute right-3 top-2 text-gray-400 hover:text-gray-600"
+              >
+                ✕
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -546,7 +592,7 @@ function CatalogSection({
               </tr>
             </thead>
             <tbody>
-              {packages.map((pk) => {
+              {filteredPackages.map((pk) => {
                 const unitPrice = computeLinePrice({
                   qty: 1,
                   isStudent,

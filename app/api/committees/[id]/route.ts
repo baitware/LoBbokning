@@ -34,13 +34,16 @@ export async function PUT(
   try {
     const body = await request.json()
     const { name, description, email, sectionId, active } = body
+    const normalizedEmail = typeof email === 'string' && email.trim()
+      ? email.trim().toLowerCase()
+      : null
 
     const committee = await prisma.committee.update({
       where: { id: params.id },
       data: {
         name,
         description,
-        email,
+        email: normalizedEmail,
         sectionId,
         active
       },

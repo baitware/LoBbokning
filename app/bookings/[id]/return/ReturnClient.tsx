@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, X, AlertTriangle, ArrowLeft, DollarSign, Package } from 'lucide-react';
 import { formatDateHuman } from '@/lib/date-format';
@@ -77,26 +77,62 @@ interface ReturnItem {
   packageId?: string;
 }
 
+interface PackageComponent {
+  componentId: string;
+  bookingLineId: string;
+  product: Product;
+  expectedQty: number;
+  perPackageQty: number;
+}
+
+interface ComponentReturnState {
+  qtyReturned: number;
+  isDamaged: boolean;
+  damagedQty: number;
+  damageNotes: string;
+  damageCost: number;
+}
+
+const componentKey = (lineId: string, productId: string) => `${lineId}::${productId}`;
+
 export default function ReturnClient({ booking }: ReturnClientProps) {
   const router = useRouter();
   const [returnItems, setReturnItems] = useState<{ [key: string]: number }>({});
-  const [damageItems, setDamageItems] = useState<{ [key: string]: { isDamaged: boolean; notes: string; cost: number } }>({});
+  const [damageItems, setDamageItems] = useState<{ [key: string]: { isDamaged: boolean; notes: string; cost: number; damagedQty: number } }>({});
+  const [componentReturns, setComponentReturns] = useState<Record<string, ComponentReturnState>>({});
   const [accessoryReturns, setAccessoryReturns] = useState<{ [key: string]: number }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Initialize return quantities based on what was picked up
   const initializeReturnData = () => {
     const items: { [key: string]: number } = {};
-    const damages: { [key: string]: { isDamaged: boolean; notes: string; cost: number } } = {};
+    const damages: { [key: string]: { isDamaged: boolean; notes: string; cost: number; damagedQty: number } } = {};
     const accessories: { [key: string]: number } = {};
+    const components: Record<string, ComponentReturnState> = {};
     
     booking.lines.forEach((line) => {
       items[line.id] = line.qtyReturned || 0;
       damages[line.id] = {
         isDamaged: line.isDamaged || false,
         notes: line.damageNotes || '',
-        cost: line.damageCost || 0
+        cost: line.damageCost || 0,
+        damagedQty: line.isDamaged ? Math.max(1, Math.min(line.qty, line.qtyReturned || line.qty)) : 0,
       };
+
+      if (line.package) {
+        line.package.items.forEach(pkgItem => {
+          if (!pkgItem.product) return;
+          const key = componentKey(line.id, pkgItem.product.id);
+          const expectedQty = (line.qty || 1) * pkgItem.qty;
+          components[key] = {
+            qtyReturned: expectedQty,
+            isDamaged: false,
+            damagedQty: 0,
+            damageNotes: '',
+            damageCost: 0,
+          };
+        });
+      }
     });
 
     // Initialize accessory returns
@@ -108,13 +144,15 @@ export default function ReturnClient({ booking }: ReturnClientProps) {
     
     setReturnItems(items);
     setDamageItems(damages);
+    setComponentReturns(components);
     setAccessoryReturns(accessories);
   };
 
   // Initialize on component mount
-  useState(() => {
+  useEffect(() => {
     initializeReturnData();
-  });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [booking]);
 
   const handleReturnQuantityChange = (lineId: string, quantity: number) => {
     setReturnItems(prev => ({
@@ -123,12 +161,30 @@ export default function ReturnClient({ booking }: ReturnClientProps) {
     }));
   };
 
-  const handleDamageToggle = (lineId: string) => {
+  const handleDamageToggle = (lineId: string, maxQty: number) => {
+    setDamageItems(prev => {
+      const current = prev[lineId] || { isDamaged: false, notes: '', cost: 0, damagedQty: 0 };
+      const nextDamaged = !current.isDamaged;
+      return {
+        ...prev,
+        [lineId]: nextDamaged
+          ? {
+              ...current,
+              isDamaged: true,
+              damagedQty: current.damagedQty > 0 ? Math.min(maxQty, current.damagedQty) : 1,
+            }
+          : { ...current, isDamaged: false, notes: '', cost: 0, damagedQty: 0 },
+      };
+    });
+  };
+
+  const handleDamageQtyChange = (lineId: string, quantity: number, maxQty: number) => {
+    const safe = Math.max(0, Math.min(maxQty, quantity));
     setDamageItems(prev => ({
       ...prev,
       [lineId]: {
         ...prev[lineId],
-        isDamaged: !prev[lineId]?.isDamaged
+        damagedQty: safe,
       }
     }));
   };
@@ -160,26 +216,78 @@ export default function ReturnClient({ booking }: ReturnClientProps) {
     }));
   };
 
+  const setComponentState = (componentId: string, updater: (prev: ComponentReturnState) => ComponentReturnState) => {
+    setComponentReturns(prev => {
+      const current = prev[componentId] || { qtyReturned: 0, isDamaged: false, damagedQty: 0, damageNotes: '', damageCost: 0 };
+      return {
+        ...prev,
+        [componentId]: updater(current),
+      };
+    });
+  };
+
+  const handleComponentReturnQuantityChange = (componentId: string, quantity: number, maxQty: number) => {
+    const safe = Math.max(0, Math.min(maxQty, quantity));
+    setComponentState(componentId, prev => ({ ...prev, qtyReturned: safe }));
+  };
+
+  const handleComponentDamageToggle = (componentId: string, defaultDamageQty: number) => {
+    setComponentState(componentId, prev => {
+      const nextDamaged = !prev.isDamaged;
+      return nextDamaged
+        ? {
+            ...prev,
+            isDamaged: true,
+            damagedQty: prev.damagedQty > 0 ? prev.damagedQty : Math.min(defaultDamageQty, prev.qtyReturned || defaultDamageQty || 1),
+          }
+        : { ...prev, isDamaged: false, damagedQty: 0, damageNotes: '', damageCost: 0 };
+    });
+  };
+
+  const handleComponentDamageQtyChange = (componentId: string, quantity: number, maxQty: number) => {
+    const safe = Math.max(0, Math.min(maxQty, quantity));
+    setComponentState(componentId, prev => ({ ...prev, damagedQty: safe }));
+  };
+
+  const handleComponentDamageNotesChange = (componentId: string, notes: string) => {
+    setComponentState(componentId, prev => ({ ...prev, damageNotes: notes }));
+  };
+
+  const handleComponentDamageCostChange = (componentId: string, cost: number) => {
+    setComponentState(componentId, prev => ({ ...prev, damageCost: Math.max(0, cost) }));
+  };
+
   const calculateTotalDamageCost = () => {
-    return Object.values(damageItems).reduce((total, item) => {
+    const lineDamage = Object.values(damageItems).reduce((total, item) => {
       return total + (item.isDamaged ? item.cost : 0);
     }, 0);
+    const componentDamage = Object.values(componentReturns).reduce((sum, item) => {
+      return sum + (item.isDamaged ? item.damageCost : 0);
+    }, 0);
+    return lineDamage + componentDamage;
   };
 
   // Group items for display
   const getGroupedReturnItems = () => {
-    const packages: Record<string, { name: string; lines: BookingLine[] }> = {};
+    const packages: Record<string, { name: string; components: PackageComponent[] }> = {};
     const standaloneLines: BookingLine[] = [];
 
     booking.lines.forEach(line => {
       if (line.package) {
-        if (!packages[line.id]) {
-          packages[line.id] = {
-            name: line.package.name,
-            lines: []
-          };
-        }
-        packages[line.id].lines.push(line);
+        const pkgComponents: PackageComponent[] = line.package.items
+          .filter(item => !!item.product)
+          .map(item => ({
+            componentId: componentKey(line.id, item.product!.id),
+            bookingLineId: line.id,
+            product: item.product!,
+            expectedQty: (line.qty || 1) * item.qty,
+            perPackageQty: item.qty,
+          }));
+
+        packages[line.id] = {
+          name: line.package.name,
+          components: pkgComponents,
+        };
       } else {
         standaloneLines.push(line);
       }
@@ -201,7 +309,7 @@ export default function ReturnClient({ booking }: ReturnClientProps) {
           returnItems,
           damageItems,
           accessoryReturns,
-          totalDamageCost: calculateTotalDamageCost()
+          componentReturns,
         }),
       });
 
@@ -211,11 +319,11 @@ export default function ReturnClient({ booking }: ReturnClientProps) {
 
       const result = await response.json();
       
-      // Redirect to completion page if all returned, otherwise back to fulfillment
+      // Redirect to completion page if all returned, otherwise back to preparation
       if (result.redirectTo) {
         router.push(result.redirectTo);
       } else {
-        router.push(`/bookings/${booking.id}/fulfill`);
+        router.push(`/bookings/${booking.id}/prep`);
       }
     } catch (error) {
       console.error('Error processing return:', error);
@@ -225,28 +333,36 @@ export default function ReturnClient({ booking }: ReturnClientProps) {
     }
   };
 
-  const allItemsReturned = booking.lines.every((line) => {
+  const { packages, standaloneLines } = getGroupedReturnItems();
+  const allPackagesReturned = Object.values(packages).every(pkg =>
+    pkg.components.every(component => {
+      const state = componentReturns[component.componentId];
+      const returned = state ? state.qtyReturned : component.expectedQty;
+      return returned >= component.expectedQty;
+    })
+  );
+  const allStandaloneReturned = standaloneLines.every(line => {
     const returned = returnItems[line.id] || 0;
     return returned >= line.qty;
   });
-
-  const { packages, standaloneLines } = getGroupedReturnItems();
+  const allItemsReturned = allPackagesReturned && allStandaloneReturned;
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
+      <div className="mx-auto max-w-4xl space-y-6 px-4 pb-24">
       {/* Header */}
-      <div className="mb-6">
+      <div className="space-y-4">
         <button
           onClick={() => router.back()}
-          className="flex items-center text-blue-600 hover:text-blue-800 mb-4"
+          className="inline-flex items-center text-blue-600 hover:text-blue-800 dark:text-blue-300"
         >
           <ArrowLeft className="w-4 h-4 mr-1" />
           Back
         </button>
         
-        <div className="bg-white rounded-lg shadow-sm p-6">
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">Return Equipment</h1>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-gray-600">
+        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+          <h1 className="mb-2 text-2xl font-bold text-gray-900 dark:text-gray-50">Return Equipment</h1>
+          <div className="grid grid-cols-1 gap-4 text-sm text-gray-600 dark:text-gray-300 md:grid-cols-3">
             <div>
               <strong>Booking ID:</strong> {booking.id}
             </div>
@@ -261,31 +377,36 @@ export default function ReturnClient({ booking }: ReturnClientProps) {
       </div>
 
       {/* Return Checklist */}
-      <div className="space-y-4 mb-6">
+      <div className="space-y-4">
         {/* Package Items */}
         {Object.entries(packages).map(([packageLineId, packageData]) => (
-          <div key={packageLineId} className="bg-white rounded-lg shadow-sm border border-gray-200">
+          <div key={packageLineId} className="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
             <div className="bg-purple-50 px-4 py-3 border-b border-purple-200 rounded-t-lg">
               <h3 className="text-lg font-semibold text-purple-900">{packageData.name}</h3>
-              <p className="text-sm text-purple-700">Package with {packageData.lines.length} components</p>
+              <p className="text-sm text-purple-700">Package with {packageData.components.length} components</p>
             </div>
             
-            {packageData.lines.map((line) => {
-              const returnQty = returnItems[line.id] || 0;
-              const damageInfo = damageItems[line.id] || { isDamaged: false, notes: '', cost: 0 };
-              const isFullyReturned = returnQty >= line.qty;
+            {packageData.components.map((component) => {
+              const componentState = componentReturns[component.componentId] || {
+                qtyReturned: component.expectedQty,
+                isDamaged: false,
+                damagedQty: 0,
+                damageNotes: '',
+                damageCost: 0,
+              };
+              const isFullyReturned = componentState.qtyReturned >= component.expectedQty;
 
               return (
-                <div key={line.id} className="p-6 border-b border-gray-100 last:border-b-0 bg-purple-25">
+                <div key={component.componentId} className="p-6 border-b border-gray-100 last:border-b-0 bg-purple-25">
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex items-center space-x-3 flex-1">
                       <div className="w-2 h-2 bg-purple-300 rounded-full"></div>
                       <div>
                         <h4 className="text-lg font-semibold text-gray-900">
-                          {line.product?.name || line.rawLabel}
+                          {component.product.name}
                         </h4>
                         <p className="text-sm text-gray-600">
-                          Quantity: {line.qty} | Returned: {returnQty}
+                          Expected: {component.expectedQty} | Returned: {componentState.qtyReturned}
                         </p>
                       </div>
                     </div>
@@ -298,7 +419,7 @@ export default function ReturnClient({ booking }: ReturnClientProps) {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     {/* Return Quantity */}
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -307,9 +428,15 @@ export default function ReturnClient({ booking }: ReturnClientProps) {
                       <input
                         type="number"
                         min="0"
-                        max={line.qty}
-                        value={returnQty}
-                        onChange={(e) => handleReturnQuantityChange(line.id, parseInt(e.target.value) || 0)}
+                        max={component.expectedQty}
+                        value={componentState.qtyReturned}
+                        onChange={(e) =>
+                          handleComponentReturnQuantityChange(
+                            component.componentId,
+                            parseInt(e.target.value) || 0,
+                            component.expectedQty
+                          )
+                        }
                         className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                       />
                     </div>
@@ -320,19 +447,47 @@ export default function ReturnClient({ booking }: ReturnClientProps) {
                         Damage Status
                       </label>
                       <button
-                        onClick={() => handleDamageToggle(line.id)}
+                        onClick={() =>
+                          handleComponentDamageToggle(
+                            component.componentId,
+                            Math.max(1, component.expectedQty - componentState.qtyReturned)
+                          )
+                        }
                         className={`w-full px-3 py-2 rounded-md text-sm font-medium ${
-                          damageInfo.isDamaged
+                          componentState.isDamaged
                             ? 'bg-red-100 text-red-800 border border-red-300'
                             : 'bg-green-100 text-green-800 border border-green-300'
                         }`}
                       >
-                        {damageInfo.isDamaged ? 'Damaged' : 'No Damage'}
+                        {componentState.isDamaged ? 'Damaged' : 'No Damage'}
                       </button>
                     </div>
 
+                    {/* Damaged Quantity */}
+                    {componentState.isDamaged && (
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Damaged Units
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          max={component.expectedQty}
+                          value={componentState.damagedQty}
+                          onChange={(e) =>
+                            handleComponentDamageQtyChange(
+                              component.componentId,
+                              parseInt(e.target.value) || 0,
+                              component.expectedQty
+                            )
+                          }
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                    )}
+
                     {/* Damage Cost (only if damaged) */}
-                    {damageInfo.isDamaged && (
+                    {componentState.isDamaged && (
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">
                           Damage Cost (SEK)
@@ -343,8 +498,13 @@ export default function ReturnClient({ booking }: ReturnClientProps) {
                             type="number"
                             min="0"
                             step="0.01"
-                            value={damageInfo.cost / 100}
-                            onChange={(e) => handleDamageCostChange(line.id, Math.round((parseFloat(e.target.value) || 0) * 100))}
+                            value={componentState.damageCost / 100}
+                            onChange={(e) =>
+                              handleComponentDamageCostChange(
+                                component.componentId,
+                                Math.round((parseFloat(e.target.value) || 0) * 100)
+                              )
+                            }
                             className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                             placeholder="0.00"
                           />
@@ -354,14 +514,14 @@ export default function ReturnClient({ booking }: ReturnClientProps) {
                   </div>
 
                   {/* Damage Notes (only if damaged) */}
-                  {damageInfo.isDamaged && (
+                  {componentState.isDamaged && (
                     <div className="mt-4">
                       <label className="block text-sm font-medium text-gray-700 mb-1">
                         Damage Notes
                       </label>
                       <textarea
-                        value={damageInfo.notes}
-                        onChange={(e) => handleDamageNotesChange(line.id, e.target.value)}
+                        value={componentState.damageNotes}
+                        onChange={(e) => handleComponentDamageNotesChange(component.componentId, e.target.value)}
                         rows={3}
                         className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                         placeholder="Describe the damage..."
@@ -377,11 +537,11 @@ export default function ReturnClient({ booking }: ReturnClientProps) {
         {/* Standalone Items */}
         {standaloneLines.map((line) => {
           const returnQty = returnItems[line.id] || 0;
-          const damageInfo = damageItems[line.id] || { isDamaged: false, notes: '', cost: 0 };
+          const damageInfo = damageItems[line.id] || { isDamaged: false, notes: '', cost: 0, damagedQty: 0 };
           const isFullyReturned = returnQty >= line.qty;
 
           return (
-            <div key={line.id} className="bg-white rounded-lg shadow-sm p-6">
+            <div key={line.id} className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
               <div className="flex items-start justify-between mb-4">
                 <div className="flex-1">
                   <h3 className="text-lg font-semibold text-gray-900">
@@ -400,7 +560,7 @@ export default function ReturnClient({ booking }: ReturnClientProps) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Return Quantity */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -422,7 +582,7 @@ export default function ReturnClient({ booking }: ReturnClientProps) {
                     Damage Status
                   </label>
                   <button
-                    onClick={() => handleDamageToggle(line.id)}
+                    onClick={() => handleDamageToggle(line.id, line.qty)}
                     className={`w-full px-3 py-2 rounded-md text-sm font-medium ${
                       damageInfo.isDamaged
                         ? 'bg-red-100 text-red-800 border border-red-300'
@@ -432,6 +592,23 @@ export default function ReturnClient({ booking }: ReturnClientProps) {
                     {damageInfo.isDamaged ? 'Damaged' : 'No Damage'}
                   </button>
                 </div>
+
+                {/* Damaged Units */}
+                {damageInfo.isDamaged && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Damaged Units
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max={line.qty}
+                      value={damageInfo.damagedQty}
+                      onChange={(e) => handleDamageQtyChange(line.id, parseInt(e.target.value) || 0, line.qty)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                )}
 
                 {/* Damage Cost (only if damaged) */}
                 {damageInfo.isDamaged && (
@@ -469,7 +646,7 @@ export default function ReturnClient({ booking }: ReturnClientProps) {
                     placeholder="Describe the damage..."
                   />
                 </div>
-                )}
+              )}
             </div>
           );
         })}
@@ -477,7 +654,7 @@ export default function ReturnClient({ booking }: ReturnClientProps) {
 
       {/* Accessories Section */}
       {booking.accessories && booking.accessories.length > 0 && (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
+        <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 mb-6">
           <div className="px-4 py-3 border-b border-gray-200">
             <h2 className="font-semibold text-gray-900">Returned Accessories</h2>
             <p className="text-sm text-gray-600">Cables and accessories that were picked up</p>
@@ -541,7 +718,7 @@ export default function ReturnClient({ booking }: ReturnClientProps) {
       )}
 
       {/* Summary & Actions */}
-      <div className="bg-white rounded-lg shadow-sm p-6">
+      <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center space-y-4 md:space-y-0">
           <div>
             <h3 className="text-lg font-semibold text-gray-900">Return Summary</h3>
@@ -571,6 +748,7 @@ export default function ReturnClient({ booking }: ReturnClientProps) {
             </button>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

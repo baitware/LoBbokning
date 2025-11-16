@@ -14,7 +14,8 @@ export async function PUT(
       'repairable', 
       'needs_repair',
       'total_loss',
-      'repaired'
+      'repaired',
+      'replaced',
     ];
 
     if (!validStatuses.includes(repairStatus)) {
@@ -24,12 +25,41 @@ export async function PUT(
       );
     }
 
+    const existing = await (prisma as any).damageRecord.findUnique({
+      where: { id: params.id },
+    });
+
+    if (!existing) {
+      return NextResponse.json({ error: 'Damage record not found' }, { status: 404 });
+    }
+
+    let inventoryReleased = existing.inventoryReleased;
+    const releaseStatuses = ['repaired', 'replaced'];
+    const shouldRelease = releaseStatuses.includes(repairStatus);
+
+    if (existing.productId && existing.heldQty > 0) {
+      if (shouldRelease && !inventoryReleased) {
+        await prisma.product.update({
+          where: { id: existing.productId },
+          data: { qtyOnHand: { increment: existing.heldQty } },
+        });
+        inventoryReleased = true;
+      } else if (!shouldRelease && inventoryReleased) {
+        await prisma.product.update({
+          where: { id: existing.productId },
+          data: { qtyOnHand: { decrement: existing.heldQty } },
+        });
+        inventoryReleased = false;
+      }
+    }
+
     const damageRecord = await (prisma as any).damageRecord.update({
       where: { id: params.id },
       data: {
         repairStatus,
         repairNotes: repairNotes || null,
-        updatedAt: new Date()
+        updatedAt: new Date(),
+        inventoryReleased,
       },
       include: {
         booking: {

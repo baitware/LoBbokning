@@ -3,6 +3,7 @@ export const runtime = 'nodejs';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { BookingStatus } from '@prisma/client';
+import { getAccessoryDisplayName, getAccessoryVariantLabel, normalizeAccessoryId } from '@/lib/accessories';
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   try {
@@ -97,30 +98,25 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       const accessoryRecords = await Promise.all(
         accessories.map(async (accessory: { type: string; quantity: number }) => {
           // Parse accessory key (might be "xlr-yellow" or just "grendosa")
-          const [accessoryId, variant] = accessory.type.includes('-') 
+          const [rawId, rawVariant] = accessory.type.includes('-')
             ? accessory.type.split('-', 2)
             : [accessory.type, null];
-          
-          // Get the human-readable name for the accessory
-          const accessoryNames: Record<string, string> = {
-            'xlr': 'XLR',
-            '230v': '230V',
-            'grendosa': 'Grendosa',
-            'aux-rca': 'AUX→RCA',
-            'aux-dxlr': 'AUX→Dubbel XLR',
-            'monojack': 'Monoplugg'
-          };
-          
+          const accessoryId = normalizeAccessoryId(rawId);
+          const variant = rawVariant ? rawVariant.trim().toLowerCase() : null;
+          const baseName = getAccessoryDisplayName(accessoryId);
+          const variantLabel = variant ? getAccessoryVariantLabel(accessoryId, variant) : null;
+          const name = variantLabel ? `${baseName} (${variantLabel})` : baseName;
+
           return prisma.bookingAccessory.create({
             data: {
-              bookingId: bookingId,
-              accessoryId: accessoryId,
-              name: accessoryNames[accessoryId] || accessoryId,
-              variant: variant,
+              bookingId,
+              accessoryId,
+              name,
+              variant,
               qty: accessory.quantity,
               qtyPicked: accessory.quantity,
-              qtyReturned: 0
-            }
+              qtyReturned: 0,
+            },
           });
         })
       );
