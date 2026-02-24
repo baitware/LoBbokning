@@ -5,10 +5,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { ProductType } from '@prisma/client';
 
-function overlaps(aStart: Date, aEnd: Date, bStart: Date, bEnd: Date) {
-  return aStart < bEnd && bStart < aEnd;
-}
-
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
@@ -112,21 +108,26 @@ export async function GET(req: NextRequest) {
     let availabilityByProduct: Record<string, number> = {};
     if (pickupAt && returnAt) {
       const ids = products.map(p => p.id);
+      // Filter allocations by date overlap in the query (not in JS) for performance
       const allocations = await prisma.allocation.findMany({
-        where: { productId: { in: ids } }
+        where: {
+          productId: { in: ids },
+          start: { lt: returnAt },
+          end: { gt: pickupAt }
+        }
       });
       for (const p of products) {
         const onHand = p.qtyOnHand ?? 0;
-        // Don't exclude current booking from allocations - we handle it separately below
+        // Exclude current booking's allocations — we use line-based needs instead
+        // (lines may have been edited since allocations were created)
         const takenByAllocations = allocations
           .filter(a => a.productId === p.id && (!bookingId || a.bookingId !== bookingId))
-          .filter(a => overlaps(pickupAt!, returnAt!, a.start, a.end))
           .reduce((s: number, a) => s + a.qty, 0);
-        
-        // Subtract current booking's needs from availability
+
+        // Add current booking's needs from lines
         const takenByCurrentBooking = currentBookingNeeds[p.id] || 0;
         const totalTaken = takenByAllocations + takenByCurrentBooking;
-        
+
         availabilityByProduct[p.id] = Math.max(onHand - totalTaken, 0);
       }
     }
@@ -142,12 +143,8 @@ export async function GET(req: NextRequest) {
       packages
     });
     
-    // Add caching headers for static catalog data
-    if (!bookingId) {
-      response.headers.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
-    } else {
-      response.headers.set('Cache-Control', 'private, max-age=60');
-    }
+    // Short cache — availability data changes frequently
+    response.headers.set('Cache-Control', 'private, no-cache');
     
     return response;
   } catch (e: any) {

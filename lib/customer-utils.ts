@@ -1,5 +1,6 @@
 // lib/customer-utils.ts
 import { prisma } from './prisma';
+import { daysExclSundays } from './pricing';
 
 /**
  * Update customer statistics after booking changes
@@ -39,27 +40,22 @@ export async function updateCustomerStats(customerId: string) {
     let totalRevenue = 0;
     if (customer) {
       const { computeLinePrice } = await import('./pricing');
-      
+
       for (const booking of bookings) {
-        // Calculate number of rental days
-        const days = booking.pickupAt && booking.returnAt 
-          ? Math.max(1, Math.ceil((new Date(booking.returnAt).getTime() - new Date(booking.pickupAt).getTime()) / (1000 * 60 * 60 * 24)))
-          : 1;
+        // Use same formula as billing: days excluding Sundays
+        const days = daysExclSundays(booking.pickupAt, booking.returnAt);
 
         for (const line of booking.lines) {
-          // Calculate line price per day
           const dailyLinePrice = computeLinePrice({
             qty: line.qty,
             isStudent: customer.isStudent,
             product: line.product || undefined,
             pkg: line.package || undefined
           });
-          
-          // Check if this is a gaffatejp product (purchase, not rental)
+
+          // Gaffatejp products are purchases, not rentals — no multi-day billing
           const isGaffatejp = line.product?.name?.toLowerCase().includes('gaffatejp');
-          
-          // For gaffatejp products: no multi-day billing (purchase price)
-          // For other products: multiply by rental days for total cost
+
           totalRevenue += isGaffatejp ? dailyLinePrice : dailyLinePrice * days;
         }
       }

@@ -1,10 +1,9 @@
 // app/bookings/[id]/fulfill/page.tsx
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
-import { BookingStatus } from '@prisma/client';
 import BookingMetaClient from '../BookingMetaClient';
 import FulfillmentLinesClient from './FulfillmentLinesClient';
-import { revalidatePath } from 'next/cache';
+import FulfillStatusButtons from './FulfillStatusButtons';
 
 export const runtime = 'nodejs';
 
@@ -32,49 +31,6 @@ export default async function Page({ params }: { params: { id: string } }) {
       </div>
     );
   }
-
-  // ----- Server actions (named, each marked with "use server") -----
-  async function setApproved() {
-    'use server';
-    await prisma.booking.update({ where: { id: params.id }, data: { status: BookingStatus.APPROVED } });
-    revalidatePath(`/bookings/${params.id}/fulfill`);
-    revalidatePath('/bookings');
-  }
-  async function setOut() {
-    'use server';
-    const booking = await prisma.booking.update({ 
-      where: { id: params.id }, 
-      data: { status: BookingStatus.OUT },
-      select: { customerId: true }
-    });
-    
-    // Update customer stats when booking goes OUT
-    if (booking.customerId) {
-      const { updateCustomerStats } = await import('@/lib/customer-utils');
-      await updateCustomerStats(booking.customerId);
-    }
-    
-    revalidatePath(`/bookings/${params.id}/fulfill`);
-    revalidatePath('/bookings');
-  }
-  async function setReturned() {
-    'use server';
-    const booking = await prisma.booking.update({ 
-      where: { id: params.id }, 
-      data: { status: BookingStatus.RETURNED },
-      select: { customerId: true }
-    });
-    
-    // Update customer stats when booking is RETURNED
-    if (booking.customerId) {
-      const { updateCustomerStats } = await import('@/lib/customer-utils');
-      await updateCustomerStats(booking.customerId);
-    }
-    
-    revalidatePath(`/bookings/${params.id}/fulfill`);
-    revalidatePath('/bookings');
-  }
-  // ----------------------------------------------------------------
 
   return (
     <div className="p-6 space-y-6">
@@ -108,34 +64,8 @@ export default async function Page({ params }: { params: { id: string } }) {
             Send invoice
           </a>
 
-          {/* Status toggles (each uses a named server action) */}
-          <form action={setApproved}>
-            <button
-              className={`px-3 py-2 rounded ${
-                booking.status === BookingStatus.APPROVED ? 'bg-blue-600 text-white' : 'border bg-white'
-              }`}
-            >
-              Approved
-            </button>
-          </form>
-          <form action={setOut}>
-            <button
-              className={`px-3 py-2 rounded ${
-                booking.status === BookingStatus.OUT ? 'bg-amber-600 text-white' : 'border bg-white'
-              }`}
-            >
-              Out
-            </button>
-          </form>
-          <form action={setReturned}>
-            <button
-              className={`px-3 py-2 rounded ${
-                booking.status === BookingStatus.RETURNED ? 'bg-green-600 text-white' : 'border bg-white'
-              }`}
-            >
-              Returned
-            </button>
-          </form>
+          {/* Status buttons — route through API for proper validation */}
+          <FulfillStatusButtons bookingId={booking.id} currentStatus={booking.status} />
         </div>
       </div>
 

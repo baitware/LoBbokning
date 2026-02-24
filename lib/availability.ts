@@ -74,10 +74,12 @@ export async function checkBookingAvailability(bookingId: string) {
       select: { id: true, qtyOnHand: true }
     });
 
+    // Filter by date overlap in the query for performance
     const allocations = await prisma.allocation.findMany({
       where: {
         productId: { in: productIds },
-        // rough filter; we'll do exact overlap check below
+        start: { lt: b.returnAt! },
+        end: { gt: b.pickupAt! }
       }
     });
 
@@ -88,7 +90,6 @@ export async function checkBookingAvailability(bookingId: string) {
       // sum overlapping allocations NOT from this booking
       const taken = allocations
         .filter(a => a.productId === n.productId && a.bookingId !== bookingId)
-        .filter(a => overlaps(b.pickupAt!, b.returnAt!, a.start, a.end))
         .reduce((s: number, a) => s + a.qty, 0);
 
       const have = Math.max(onHand - taken, 0);
