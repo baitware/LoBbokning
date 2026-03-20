@@ -1,26 +1,34 @@
 ﻿/**
- * seed.ts — Sections, committees, customers, bookings, damage records.
+ * seed.ts — Products, categories, packages, sections, committees, customers,
+ *           bookings, and damage records.
  *
- * Products, categories and packages are owned by seed-from-products-json.ts.
- * Run order:
- *   1. npm run seed:products   (seed-from-products-json.ts)
- *   2. npm run prisma:seed     (this file)
+ * This is the single seed entry point. Products/packages/categories are seeded
+ * first via seedProducts(), then the rest of the demo data is created.
  *
- * Reference date: 2026-02-24.  All booking dates are calculated relative to
- * that date so the picking queue, warehouse, incoming, and calendar views are
- * populated immediately after seeding.
+ * Reference date: today's date at runtime.  All booking dates are calculated
+ * relative to that date so the picking queue, warehouse, incoming, and
+ * calendar views are populated immediately after seeding.
  *
  * Safe to re-run: bookings/accessories/allocations/damage records are wiped
- * and recreated each run; sections/committees/customers are upserted.
+ * and recreated each run; all other records are upserted.
  */
 
 import { PrismaClient } from '@prisma/client';
-const prisma = new PrismaClient();
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
+import path from 'node:path';
+import { seedProducts } from './seed-from-products-json';
+
+const raw = (process.env.DATABASE_URL ?? 'file:./prisma/dev.db').replace(/^file:/, '');
+const dbUrl = path.isAbsolute(raw) ? raw : path.resolve(raw);
+const prisma = new PrismaClient({ adapter: new PrismaBetterSqlite3({ url: dbUrl }) });
 
 // ─── date helper ─────────────────────────────────────────────────────────────
-/** Date `offsetDays` from 2026-02-24 at `hour` (local time). */
+/** Date `offsetDays` from today at `hour` (local time). */
+const TODAY = new Date();
+TODAY.setHours(0, 0, 0, 0);
+
 function ref(offsetDays: number, hour = 12): Date {
-  const d = new Date('2026-02-24T00:00:00');
+  const d = new Date(TODAY);
   d.setDate(d.getDate() + offsetDays);
   d.setHours(hour, 0, 0, 0);
   return d;
@@ -29,19 +37,20 @@ function ref(offsetDays: number, hour = 12): Date {
 /** Look up a product by SKU; throws if missing (run seed:products first). */
 async function product(sku: string) {
   const p = await prisma.product.findUnique({ where: { sku } });
-  if (!p) throw new Error(`Product not found: "${sku}". Run \`npm run seed:products\` first.`);
+  if (!p) throw new Error(`Product not found: "${sku}". Run \`npm run prisma:seed\` to seed all data.`);
   return p;
 }
 
 /** Look up a package by SKU; throws if missing (run seed:products first). */
 async function pkg(sku: string) {
   const p = await prisma.package.findUnique({ where: { sku } });
-  if (!p) throw new Error(`Package not found: "${sku}". Run \`npm run seed:products\` first.`);
+  if (!p) throw new Error(`Package not found: "${sku}". Run \`npm run prisma:seed\` to seed all data.`);
   return p;
 }
 
 async function run() {
-  console.log('🌱  Starting seed (sections / customers / bookings)…');
+  console.log('🌱  Starting seed…');
+  await seedProducts(prisma);
 
   // ── 1. SECTIONS ────────────────────────────────────────────────────────────
   const sektionen = await prisma.section.upsert({
@@ -139,7 +148,30 @@ async function run() {
   const pkgKalle   = await pkg('kalle-glader-gd-harryda-small');
   console.log('  ✓ Package lookups OK');
 
-  // ── 6. CLEAR TRANSACTIONAL DATA (safe re-seed) ────────────────────────────
+  // ── 6. ACCESSORY TYPES (upserted — safe to re-run) ────────────────────────
+  const variantsXlr230 = JSON.stringify([
+    { color: 'yellow', label: 'Gul',  colorCode: '#FCD34D' },
+    { color: 'green',  label: 'Grön', colorCode: '#34D399' },
+    { color: 'red',    label: 'Röd',  colorCode: '#F87171' },
+  ]);
+  const accessoryTypes = [
+    { id: 'xlr',       name: 'XLR',            variants: variantsXlr230, sortOrder: 0 },
+    { id: '230v',      name: '230V',            variants: variantsXlr230, sortOrder: 1 },
+    { id: 'grendosa',  name: 'Grendosa',        variants: null,           sortOrder: 2 },
+    { id: 'aux-rca',   name: 'AUX→RCA',         variants: null,           sortOrder: 3 },
+    { id: 'aux-dxlr',  name: 'AUX→Dubbel XLR', variants: null,           sortOrder: 4 },
+    { id: 'monojack',  name: 'Monoplugg',       variants: null,           sortOrder: 5 },
+  ];
+  for (const at of accessoryTypes) {
+    await prisma.accessoryType.upsert({
+      where: { id: at.id },
+      update: { name: at.name, variants: at.variants, sortOrder: at.sortOrder },
+      create: at,
+    });
+  }
+  console.log('  ✓ Accessory types upserted');
+
+  // ── 7. CLEAR TRANSACTIONAL DATA (safe re-seed) ────────────────────────────
   await prisma.damageRecord.deleteMany({});
   await prisma.bookingAccessory.deleteMany({});
   await prisma.allocation.deleteMany({});

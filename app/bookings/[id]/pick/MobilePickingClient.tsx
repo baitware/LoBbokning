@@ -1,10 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Check, CheckCircle, Circle, Plus, Package, User, MapPin, Clock, Smartphone, Printer, Minus } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import { Check, CheckCircle, Circle, Plus, Package, User, MapPin, Clock, Minus } from 'lucide-react';
 import { formatDateHuman } from '@/lib/date-format';
 import { computeLinePrice } from '@/lib/pricing';
 import ProductSelectionModal from './ProductSelectionModal';
+import type { AccessoryTypeRow } from '@/app/api/accessories/route';
 
 interface Product {
   id: string;
@@ -68,9 +70,9 @@ interface Booking {
   id: string;
   status: string;
   title: string | null;
-  pickupAt: string;
-  returnAt: string;
-  customer: Customer;
+  pickupAt: string | Date | null;
+  returnAt: string | Date | null;
+  customer: Customer | null;
   lines: BookingLine[];
   accessories?: BookingAccessory[];
 }
@@ -91,33 +93,18 @@ interface PickedItem {
 
 interface MobilePickingClientProps {
   booking: Booking;
+  accessoryTypes: AccessoryTypeRow[];
 }
 
-// Define available accessories with color variants
-const ACCESSORIES = [
-  { id: 'xlr', name: 'XLR', variants: [
-    { color: 'yellow', label: 'Gul', colorCode: '#FCD34D' },
-    { color: 'green', label: 'Grön', colorCode: '#34D399' },
-    { color: 'red', label: 'Röd', colorCode: '#F87171' }
-  ]},
-  { id: '230v', name: '230V', variants: [
-    { color: 'yellow', label: 'Gul', colorCode: '#FCD34D' },
-    { color: 'green', label: 'Grön', colorCode: '#34D399' },
-    { color: 'red', label: 'Röd', colorCode: '#F87171' }
-  ]},
-  { id: 'grendosa', name: 'Grendosa', variants: [] },
-  { id: 'aux-rca', name: 'AUX→RCA', variants: [] },
-  { id: 'aux-dxlr', name: 'AUX→Dubbel XLR', variants: [] },
-  { id: 'monojack', name: 'Monoplugg', variants: [] }
-];
-
-export default function MobilePickingClient({ booking }: MobilePickingClientProps) {
+export default function MobilePickingClient({ booking, accessoryTypes }: MobilePickingClientProps) {
+  const router = useRouter();
   const [pickedItems, setPickedItems] = useState<PickedItem[]>([]);
   const [additionalItems, setAdditionalItems] = useState<PickedItem[]>([]);
   const [accessories, setAccessories] = useState<Record<string, number>>({});
   const [showProductModal, setShowProductModal] = useState(false);
   const [currentPicker, setCurrentPicker] = useState('');
   const [isPickingComplete, setIsPickingComplete] = useState(false);
+  const [pickingError, setPickingError] = useState<string | null>(null);
 
   // Initialize accessories from existing booking data if any
   useEffect(() => {
@@ -256,7 +243,7 @@ export default function MobilePickingClient({ booking }: MobilePickingClientProp
   };
 
   // Group items for display
-  const getGroupedItems = () => {
+  const getGroupedItems = useMemo(() => {
     const allItems = [...pickedItems, ...additionalItems];
     const packages: Record<string, { name: string; items: PickedItem[] }> = {};
     const standaloneItems: PickedItem[] = [];
@@ -264,10 +251,7 @@ export default function MobilePickingClient({ booking }: MobilePickingClientProp
     allItems.forEach(item => {
       if (item.packageName && item.packageId) {
         if (!packages[item.packageId]) {
-          packages[item.packageId] = {
-            name: item.packageName,
-            items: []
-          };
+          packages[item.packageId] = { name: item.packageName, items: [] };
         }
         packages[item.packageId].items.push(item);
       } else {
@@ -276,13 +260,13 @@ export default function MobilePickingClient({ booking }: MobilePickingClientProp
     });
 
     return { packages, standaloneItems };
-  };
+  }, [pickedItems, additionalItems]);
 
   const completePickingProcess = async () => {
+    setPickingError(null);
     try {
-      // Prepare accessories data for API
       const accessoryData = Object.entries(accessories)
-        .filter(([_, qty]) => qty > 0)
+        .filter(([, qty]) => qty > 0)
         .map(([key, qty]) => ({ type: key, quantity: qty }));
 
       const response = await fetch(`/api/bookings/${booking.id}/complete-picking`, {
@@ -294,16 +278,16 @@ export default function MobilePickingClient({ booking }: MobilePickingClientProp
           picker: currentPicker,
         }),
       });
-      
+
       if (response.ok) {
-        // Redirect to print/complete page
-        window.location.href = `/bookings/${booking.id}/pick/complete`;
+        router.push(`/bookings/${booking.id}/pick/complete`);
       } else {
-        alert('Error completing picking process. Please try again.');
+        const data = await response.json().catch(() => null);
+        setPickingError(data?.detail || data?.error || 'Error completing picking process. Please try again.');
       }
     } catch (error) {
       console.error('Error completing picking:', error);
-      alert('Error completing picking process. Please try again.');
+      setPickingError('Network error. Please try again.');
     }
   };
 
@@ -311,7 +295,7 @@ export default function MobilePickingClient({ booking }: MobilePickingClientProp
   const completedItems = pickedItems.filter(item => item.isComplete).length + additionalItems.length;
   const progressPercentage = totalItems > 0 ? (completedItems / totalItems) * 100 : 0;
 
-  const { packages, standaloneItems } = getGroupedItems();
+  const { packages, standaloneItems } = getGroupedItems;
   
   // Group standalone items by category for display
   const groupedStandaloneItems = standaloneItems.reduce((groups, item) => {
@@ -348,18 +332,18 @@ export default function MobilePickingClient({ booking }: MobilePickingClientProp
             </div>
             <div className="w-full bg-gray-200 rounded-full h-2">
               <div 
-                className="bg-green-600 h-2 rounded-full transition-all duration-300"
+                className="bg-green-600 h-2 rounded-full"
                 style={{ width: `${progressPercentage}%` }}
               ></div>
             </div>
           </div>
           
           {/* Customer info */}
-          <div className="bg-blue-50 rounded-lg p-3">
+          <div className="bg-blue-50 rounded-md p-3">
             <div className="flex items-center space-x-2 mb-2">
               <User className="w-4 h-4 text-blue-600" />
-              <span className="font-medium text-blue-900">{booking.customer.name}</span>
-              {booking.customer.isStudent && (
+              <span className="font-medium text-blue-900">{booking.customer?.name}</span>
+              {booking.customer?.isStudent && (
                 <span className="px-2 py-1 bg-blue-200 text-blue-800 text-xs rounded">Student</span>
               )}
             </div>
@@ -368,11 +352,11 @@ export default function MobilePickingClient({ booking }: MobilePickingClientProp
                 <Clock className="w-3 h-3" />
                 <span>Pickup: {formatDateHuman(booking.pickupAt)}</span>
               </div>
-              {(booking.customer.section || booking.customer.committee) && (
+              {(booking.customer?.section || booking.customer?.committee) && (
                 <div className="flex items-center space-x-1">
                   <MapPin className="w-3 h-3" />
                   <span>
-                    {booking.customer.section?.name} {booking.customer.committee?.name}
+                    {booking.customer?.section?.name} {booking.customer?.committee?.name}
                   </span>
                 </div>
               )}
@@ -393,7 +377,7 @@ export default function MobilePickingClient({ booking }: MobilePickingClientProp
             placeholder="Enter your name..."
             value={currentPicker}
             onChange={(e) => setCurrentPicker(e.target.value)}
-            className="w-full px-3 py-2 border border-yellow-300 rounded-md focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+            className="w-full px-3 py-2 border border-yellow-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
           />
         </div>
       )}
@@ -402,22 +386,23 @@ export default function MobilePickingClient({ booking }: MobilePickingClientProp
       <div className="p-4 space-y-6">
         {/* Package Items */}
         {Object.entries(packages).map(([packageId, packageData]) => (
-          <div key={packageId} className="bg-white rounded-lg shadow-sm border border-gray-200">
-            <div className="bg-purple-50 px-4 py-3 border-b border-purple-200 rounded-t-lg">
-              <div className="flex items-center space-x-2">
-                <Package className="w-5 h-5 text-purple-600" />
-                <h3 className="font-medium text-purple-900">{packageData.name}</h3>
+          <div key={packageId} className="bg-white rounded-md shadow-sm border border-gray-200">
+            <div className="bg-gray-50 px-4 py-3 border-b border-gray-200 rounded-t-md">
+              <div className="flex items-center gap-2">
+                <Package className="w-4 h-4 text-blue-600" />
+                <h3 className="font-medium text-gray-900">{packageData.name}</h3>
+                <span className="text-xs text-gray-400">Package</span>
               </div>
-              <span className="text-sm text-purple-700">
+              <span className="text-sm text-gray-500">
                 {packageData.items.filter(item => item.isComplete).length} of {packageData.items.length} items complete
               </span>
             </div>
             <div className="divide-y divide-gray-100">
               {packageData.items.map((item) => (
-                <div key={item.lineId} className="p-4 pl-8 bg-purple-25">
+                <div key={item.lineId} className="p-4 pl-8 bg-white">
                   <div className="flex items-start space-x-3">
                     <div className="flex items-center space-x-2">
-                      <div className="w-2 h-2 bg-purple-300 rounded-full"></div>
+                      <div className="w-2 h-2 bg-gray-300 rounded-full"></div>
                       <button
                         onClick={() => toggleItemComplete(item.lineId)}
                         className="mt-1 flex-shrink-0"
@@ -464,7 +449,7 @@ export default function MobilePickingClient({ booking }: MobilePickingClientProp
                           max={item.requested * 2}
                           value={item.picked}
                           onChange={(e) => updatePickedQuantity(item.lineId, parseInt(e.target.value) || 0)}
-                          className="w-16 px-2 py-1 text-center border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          className="w-16 px-2 py-1 text-center border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                         />
                         <button
                           onClick={() => updatePickedQuantity(item.lineId, item.picked + 1)}
@@ -486,8 +471,8 @@ export default function MobilePickingClient({ booking }: MobilePickingClientProp
 
         {/* Standalone Items by Category */}
         {Object.entries(groupedStandaloneItems).map(([category, items]) => (
-          <div key={category} className="bg-white rounded-lg shadow-sm border border-gray-200">
-            <div className="bg-gray-50 px-4 py-2 border-b border-gray-200 rounded-t-lg">
+          <div key={category} className="bg-white rounded-md shadow-sm border border-gray-200">
+            <div className="bg-gray-50 px-4 py-2 border-b border-gray-200 rounded-t-md">
               <h3 className="font-medium text-gray-900">{category}</h3>
               <span className="text-sm text-gray-600">
                 {items.filter(item => item.isComplete).length} of {items.length} complete
@@ -542,7 +527,7 @@ export default function MobilePickingClient({ booking }: MobilePickingClientProp
                           max={item.requested * 2}
                           value={item.picked}
                           onChange={(e) => updatePickedQuantity(item.lineId, parseInt(e.target.value) || 0)}
-                          className="w-16 px-2 py-1 text-center border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          className="w-16 px-2 py-1 text-center border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                         />
                         <button
                           onClick={() => updatePickedQuantity(item.lineId, item.picked + 1)}
@@ -564,10 +549,10 @@ export default function MobilePickingClient({ booking }: MobilePickingClientProp
 
         {/* Additional Items */}
         {additionalItems.length > 0 && (
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-            <div className="bg-orange-50 px-4 py-2 border-b border-orange-200 rounded-t-lg">
-              <h3 className="font-medium text-orange-900">Additional Items</h3>
-              <span className="text-sm text-orange-700">
+          <div className="bg-white rounded-md shadow-sm border border-gray-200">
+            <div className="bg-gray-50 px-4 py-2 border-b border-gray-200 rounded-t-md">
+              <h3 className="font-medium text-gray-900">Additional Items</h3>
+              <span className="text-sm text-gray-500">
                 Items added during picking
               </span>
             </div>
@@ -576,7 +561,7 @@ export default function MobilePickingClient({ booking }: MobilePickingClientProp
                 <div key={item.lineId} className="p-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-3">
-                      <CheckCircle className="w-6 h-6 text-orange-600" />
+                      <CheckCircle className="w-6 h-6 text-green-600" />
                       <div>
                         <h4 className="font-medium text-gray-900">{item.itemName}</h4>
                         <div className="text-sm text-gray-600">
@@ -600,7 +585,7 @@ export default function MobilePickingClient({ booking }: MobilePickingClientProp
         {/* Add Rental Items Button */}
         <button
           onClick={() => setShowProductModal(true)}
-          className="w-full p-4 border-2 border-dashed border-gray-300 rounded-lg text-gray-600 hover:border-gray-400 hover:text-gray-700 flex items-center justify-center space-x-2"
+          className="w-full p-4 border-2 border-dashed border-gray-300 rounded-md text-gray-600 hover:border-gray-400 hover:text-gray-700 flex items-center justify-center space-x-2"
         >
           <Plus className="w-5 h-5" />
           <span>Add Rental Items</span>
@@ -608,25 +593,25 @@ export default function MobilePickingClient({ booking }: MobilePickingClientProp
       </div>
 
       {/* Accessories Section */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+      <div className="bg-white rounded-md shadow-sm border border-gray-200">
         <div className="px-4 py-3 border-b border-gray-200">
           <h2 className="font-semibold text-gray-900">Included Accessories</h2>
           <p className="text-sm text-gray-600">Cables and accessories needed for the equipment</p>
         </div>
         
         <div className="p-4 space-y-4">
-          {ACCESSORIES.map((accessory) => (
-            <div key={accessory.id} className="border rounded-lg p-3 bg-gray-50">
+          {accessoryTypes.map((accessory) => (
+            <div key={accessory.id} className="border rounded-md p-3 bg-gray-50">
               <h3 className="font-medium text-gray-900 mb-2">{accessory.name}</h3>
-              
-              {accessory.variants.length > 0 ? (
+
+              {accessory.variants && accessory.variants.length > 0 ? (
                 <div className="grid grid-cols-3 gap-3">
                   {accessory.variants.map((variant) => {
                     const key = `${accessory.id}-${variant.color}`;
                     const qty = accessories[key] || 0;
                     return (
                       <div key={variant.color} className="text-center">
-                        <div 
+                        <div
                           className="w-6 h-6 rounded-full border-2 border-gray-300 mx-auto mb-1"
                           style={{ backgroundColor: variant.colorCode }}
                         />
@@ -680,13 +665,18 @@ export default function MobilePickingClient({ booking }: MobilePickingClientProp
       </div>
 
       {/* Bottom action bar */}
-      <div className="sticky bottom-0 bg-white border-t border-gray-200 p-4 shadow-lg">
+      <div className="sticky bottom-0 bg-white border-t border-gray-200 p-4">
         <div className="space-y-3">
+          {pickingError && (
+            <div className="flex gap-2 items-start p-3 bg-red-50 border border-red-200 rounded text-sm text-red-700">
+              {pickingError}
+            </div>
+          )}
           {/* Complete button */}
           <button
             onClick={completePickingProcess}
             disabled={!isPickingComplete || !currentPicker}
-            className={`w-full py-3 px-4 rounded-lg font-medium text-center transition-colors ${
+            className={`w-full py-3 px-4 rounded-md font-medium text-center transition-colors ${
               isPickingComplete && currentPicker
                 ? 'bg-green-600 text-white hover:bg-green-700'
                 : 'bg-gray-300 text-gray-500 cursor-not-allowed'

@@ -5,3 +5,94 @@
 body {
   @apply bg-gray-50 text-gray-900;
 }
+
+/* ── Dark mode ────────────────────────────────────────────────────────────── */
+/* Uses html.dark prefix (specificity 0,2,1) to beat Tailwind utilities (0,1,0)
+   without !important. Toggle is managed by ThemeProvider. */
+
+html.dark body {
+  background-color: #030712; /* gray-950 */
+  color: #f3f4f6;            /* gray-100 */
+}
+
+/* Backgrounds */
+html.dark .bg-white        { background-color: #111827; } /* gray-900 */
+html.dark .bg-gray-50      { background-color: #030712; } /* gray-950 */
+html.dark .bg-gray-100     { background-color: #1f2937; } /* gray-800 */
+html.dark .bg-gray-200     { background-color: #374151; } /* gray-700 */
+
+/* Hover backgrounds */
+html.dark .hover\:bg-gray-50:hover  { background-color: #1f2937; } /* gray-800 */
+html.dark .hover\:bg-gray-100:hover { background-color: #374151; } /* gray-700 */
+html.dark .hover\:bg-gray-200:hover { background-color: #4b5563; } /* gray-600 */
+
+/* Borders */
+html.dark .border-gray-100  { border-color: #1f2937; } /* gray-800 */
+html.dark .border-gray-200  { border-color: #374151; } /* gray-700 */
+html.dark .border-gray-300  { border-color: #4b5563; } /* gray-600 */
+
+/* Dividers */
+html.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]) { border-color: #1f2937; }
+html.dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) { border-color: #374151; }
+
+/* Text */
+html.dark .text-gray-900 { color: #f3f4f6; } /* gray-100 */
+html.dark .text-gray-800 { color: #e5e7eb; } /* gray-200 */
+html.dark .text-gray-700 { color: #d1d5db; } /* gray-300 */
+html.dark .text-gray-600 { color: #9ca3af; } /* gray-400 */
+html.dark .text-gray-500 { color: #9ca3af; } /* gray-400 */
+html.dark .text-gray-400 { color: #6b7280; } /* gray-500 */
+
+/* Hover text */
+html.dark .hover\:text-gray-700:hover { color: #d1d5db; }
+html.dark .hover\:text-gray-600:hover { color: #9ca3af; }
+html.dark .hover\:text-gray-900:hover { color: #f3f4f6; }
+
+/* Form inputs */
+html.dark input:not([type="checkbox"]):not([type="radio"]),
+html.dark select,
+html.dark textarea {
+  background-color: #1f2937; /* gray-800 */
+  color: #f3f4f6;
+  border-color: #374151;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #6b7280; /* gray-500 */
+}
+
+/* Focus rings already use blue — fine in dark mode */
+
+/* Status badge backgrounds — darken to suit dark surfaces */
+html.dark .bg-yellow-100  { background-color: #451a03; }
+html.dark .text-yellow-800 { color: #fde68a; }
+html.dark .text-yellow-700 { color: #fcd34d; }
+
+html.dark .bg-blue-100  { background-color: #1e3a5f; }
+html.dark .text-blue-800 { color: #93c5fd; }
+
+html.dark .bg-green-100  { background-color: #14532d; }
+html.dark .text-green-800 { color: #86efac; }
+html.dark .text-green-700 { color: #86efac; }
+
+html.dark .bg-red-50   { background-color: #2d0a0a; }
+html.dark .bg-red-100  { background-color: #4c0519; }
+html.dark .text-red-700 { color: #fca5a5; }
+html.dark .text-red-600 { color: #f87171; }
+html.dark .border-red-200 { border-color: #7f1d1d; }
+
+html.dark .bg-yellow-50  { background-color: #1c0a00; }
+html.dark .border-yellow-200 { border-color: #78350f; }
+
+html.dark .bg-blue-50  { background-color: #0c1a2e; }
+html.dark .border-blue-200 { border-color: #1e3a5f; }
+html.dark .text-blue-700 { color: #93c5fd; }
+
+/* Sticky header */
+html.dark header.sticky { background-color: #111827; border-color: #374151; }
+
+/* Scrollbar (optional, Webkit only) */
+html.dark ::-webkit-scrollbar-track { background: #111827; }
+html.dark ::-webkit-scrollbar-thumb { background: #374151; }
+html.dark ::-webkit-scrollbar-thumb:hover { background: #4b5563; }

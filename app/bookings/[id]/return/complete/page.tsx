@@ -1,196 +1,174 @@
 import { prisma } from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { Check, ArrowLeft, CreditCard, FileText } from 'lucide-react';
+import { Check, CreditCard, FileText, ChevronLeft } from 'lucide-react';
 import { formatDateHuman } from '@/lib/date-format';
 
-export default async function ReturnCompletePage({ params }: { params: { id: string } }) {
+export default async function ReturnCompletePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const booking = await prisma.booking.findUnique({
-    where: { id: params.id },
+    where: { id },
     include: {
       customer: true,
-      lines: {
-        include: {
-          product: true,
-          package: true
-        }
-      }
-    }
+      lines: { include: { product: true, package: true } },
+    },
   });
 
-  // Get damage records separately
   const damageRecords = await (prisma as any).damageRecord.findMany({
-    where: { bookingId: params.id },
-    orderBy: { createdAt: 'desc' }
+    where: { bookingId: id },
+    orderBy: { createdAt: 'desc' },
   });
 
-  if (!booking) {
-    notFound();
-  }
+  if (!booking) notFound();
 
-  const totalDamage = damageRecords.reduce((sum: number, record: any) => sum + record.costCents, 0);
+  const totalDamage = damageRecords.reduce((s: number, r: any) => s + r.costCents, 0);
   const originalDeposit = booking.paymentMethod === 'CARD' ? ((booking as any).depositAmount || 0) : 0;
-  
-  // For card payments, calculate deposit return
-  let depositReturn = 0;
-  let excessCharge = 0;
-  
-  if (booking.paymentMethod === 'CARD') {
-    const remainingAfterDamage = originalDeposit - totalDamage;
-    if (remainingAfterDamage >= 0) {
-      depositReturn = remainingAfterDamage;
-    } else {
-      excessCharge = Math.abs(remainingAfterDamage);
-    }
-  }
+  const depositReturn = booking.paymentMethod === 'CARD' ? Math.max(0, originalDeposit - totalDamage) : 0;
+  const excessCharge = booking.paymentMethod === 'CARD' && totalDamage > originalDeposit
+    ? totalDamage - originalDeposit
+    : 0;
+
+  const REPAIR_LABELS: Record<string, string> = {
+    needs_assessment: 'Needs assessment',
+    repairable: 'Repairable',
+    needs_repair: 'Needs repair',
+    total_loss: 'Total loss',
+  };
+
+  const REPAIR_CLASSES: Record<string, string> = {
+    needs_assessment: 'bg-red-100 text-red-800',
+    repairable:       'bg-blue-100 text-blue-800',
+    needs_repair:     'bg-yellow-100 text-yellow-800',
+    total_loss:       'bg-red-200 text-red-900',
+  };
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
-      <div className="max-w-2xl mx-auto px-4">
-        {/* Header */}
-        <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
-          <div className="flex items-center justify-center mb-4">
-            <div className="bg-green-100 p-3 rounded-full">
-              <Check className="w-8 h-8 text-green-600" />
-            </div>
+    <div className="space-y-4 max-w-2xl">
+      {/* Header */}
+      <div className="flex items-center gap-3">
+        <Link
+          href={`/bookings/${booking.id}/fulfill`}
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-gray-300 text-gray-700 text-sm font-medium rounded hover:bg-gray-50"
+        >
+          <ChevronLeft size={14} />
+          Booking
+        </Link>
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-lg font-semibold text-gray-900">Return complete</h1>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-700">
+              <Check size={11} /> Returned
+            </span>
           </div>
-          
-          <h1 className="text-2xl font-bold text-center text-gray-900 mb-2">
-            Return Complete
-          </h1>
-          
-          <p className="text-center text-gray-600 mb-4">
-            All items have been successfully returned for booking #{booking.id.slice(-6)}
+          <p className="text-xs text-gray-500">
+            {booking.customer?.name || '—'}
+            {(booking as any).returnedAt && ` · ${formatDateHuman((booking as any).returnedAt)}`}
           </p>
-          
-          <div className="text-center text-sm text-gray-500">
-            Customer: <strong>{booking.customer?.name || 'Unknown'}</strong><br />
-            Returned: {formatDateHuman((booking as any).returnedAt || new Date())}
-          </div>
         </div>
+      </div>
 
-        {/* Payment Summary */}
-        <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
-          <div className="flex items-center mb-4">
-            {booking.paymentMethod === 'CARD' ? (
-              <CreditCard className="w-5 h-5 text-blue-600 mr-2" />
-            ) : (
-              <FileText className="w-5 h-5 text-orange-600 mr-2" />
-            )}
-            <h2 className="text-lg font-semibold text-gray-900">
-              {booking.paymentMethod === 'CARD' ? 'Deposit Summary' : 'Invoice Summary'}
-            </h2>
-          </div>
-
+      {/* Payment summary */}
+      <section className="bg-white border border-gray-200 rounded-md">
+        <div className="px-4 py-3 border-b border-gray-200 flex items-center gap-2">
+          {booking.paymentMethod === 'CARD'
+            ? <CreditCard size={14} className="text-blue-600" />
+            : <FileText size={14} className="text-gray-500" />
+          }
+          <h2 className="text-sm font-semibold text-gray-900">
+            {booking.paymentMethod === 'CARD' ? 'Deposit summary' : 'Invoice summary'}
+          </h2>
+        </div>
+        <div className="p-4">
           {booking.paymentMethod === 'CARD' ? (
-            /* Card Payment Summary */
-            <div className="space-y-3">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-600">Original Deposit:</span>
-                <span className="font-medium">{(originalDeposit / 100).toFixed(2)} SEK</span>
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-gray-500">Original deposit</span>
+                <span className="font-medium text-gray-900">{(originalDeposit / 100).toFixed(2)} SEK</span>
               </div>
-              
               {totalDamage > 0 && (
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">Damage Costs:</span>
-                  <span className="font-medium text-red-600">-{(totalDamage / 100).toFixed(2)} SEK</span>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Damage deducted</span>
+                  <span className="font-medium text-red-600">−{(totalDamage / 100).toFixed(2)} SEK</span>
                 </div>
               )}
-              
-              <hr className="border-gray-200" />
-              
-              {depositReturn > 0 && (
-                <div className="flex justify-between text-lg font-semibold">
-                  <span className="text-gray-900">Deposit Return:</span>
-                  <span className="text-green-600">{(depositReturn / 100).toFixed(2)} SEK</span>
-                </div>
-              )}
-              
-              {excessCharge > 0 && (
-                <div className="flex justify-between text-lg font-semibold">
-                  <span className="text-gray-900">Additional Charge:</span>
-                  <span className="text-red-600">{(excessCharge / 100).toFixed(2)} SEK</span>
-                </div>
-              )}
-              
-              {depositReturn === 0 && excessCharge === 0 && (
-                <div className="text-center text-gray-600">
-                  No deposit return - damage costs equal deposit amount
-                </div>
-              )}
+              <div className="pt-2 border-t border-gray-100">
+                {depositReturn > 0 && (
+                  <div className="flex justify-between font-semibold">
+                    <span className="text-gray-900">Return to customer</span>
+                    <span className="text-green-700">{(depositReturn / 100).toFixed(2)} SEK</span>
+                  </div>
+                )}
+                {excessCharge > 0 && (
+                  <div className="flex justify-between font-semibold">
+                    <span className="text-gray-900">Additional charge</span>
+                    <span className="text-red-600">{(excessCharge / 100).toFixed(2)} SEK</span>
+                  </div>
+                )}
+                {depositReturn === 0 && excessCharge === 0 && (
+                  <div className="text-sm text-gray-500">Damage equals deposit — no refund or extra charge.</div>
+                )}
+              </div>
             </div>
           ) : (
-            /* Invoice Payment Summary */
-            <div className="space-y-3">
+            <div className="text-sm space-y-2">
               {totalDamage > 0 ? (
                 <>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Damage Costs Added:</span>
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">Damage added to invoice</span>
                     <span className="font-medium text-red-600">{(totalDamage / 100).toFixed(2)} SEK</span>
                   </div>
-                  <div className="text-sm text-gray-600 bg-blue-50 p-3 rounded">
-                    <strong>Note:</strong> Damage costs have been added to your invoice as "Avdrag deposition" line items.
+                  <div className="flex gap-2 items-start p-3 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
+                    Damage costs appear as "Avdrag deposition" line items on the invoice.
                   </div>
                 </>
               ) : (
-                <div className="text-center text-gray-600">
-                  No damage costs - invoice remains unchanged
-                </div>
+                <div className="text-gray-500">No damage costs — invoice unchanged.</div>
               )}
             </div>
           )}
         </div>
+      </section>
 
-        {/* Damage Summary */}
-        {damageRecords.length > 0 && (
-          <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Damage Report</h3>
-            <div className="space-y-3">
-              {damageRecords.map((damage: any) => (
-                <div key={damage.id} className="border border-gray-200 rounded p-3">
-                  <div className="flex justify-between items-start mb-2">
-                    <span className="font-medium text-gray-900">
-                      {damage.damageType.charAt(0).toUpperCase() + damage.damageType.slice(1)} Damage
-                    </span>
-                    <span className="text-red-600 font-semibold">
-                      {(damage.costCents / 100).toFixed(2)} SEK
-                    </span>
+      {/* Damage report */}
+      {damageRecords.length > 0 && (
+        <section className="bg-white border border-gray-200 rounded-md">
+          <div className="px-4 py-3 border-b border-gray-200">
+            <h2 className="text-sm font-semibold text-gray-900">Damage report</h2>
+          </div>
+          <div className="divide-y divide-gray-100">
+            {damageRecords.map((damage: any) => (
+              <div key={damage.id} className="p-4 flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <div className="text-sm font-medium text-gray-900 capitalize">
+                    {damage.damageType} damage
                   </div>
-                  <p className="text-sm text-gray-600">{damage.description}</p>
-                  <div className="mt-2">
-                    <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
-                      damage.repairStatus === 'needs_assessment' ? 'bg-red-100 text-red-800' :
-                      damage.repairStatus === 'repairable' ? 'bg-blue-100 text-blue-800' :
-                      damage.repairStatus === 'needs_repair' ? 'bg-orange-100 text-orange-800' :
-                      damage.repairStatus === 'total_loss' ? 'bg-red-200 text-red-900' :
-                      'bg-green-100 text-green-800'
-                    }`}>
-                      {damage.repairStatus.replace('_', ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())}
+                  <div className="text-xs text-gray-500 mt-0.5">{damage.description}</div>
+                  <div className="mt-1.5">
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${REPAIR_CLASSES[damage.repairStatus] ?? 'bg-gray-100 text-gray-700'}`}>
+                      {REPAIR_LABELS[damage.repairStatus] ?? damage.repairStatus}
                     </span>
                   </div>
                 </div>
-              ))}
-            </div>
+                <div className="text-sm font-semibold text-red-600 shrink-0">
+                  {(damage.costCents / 100).toFixed(2)} SEK
+                </div>
+              </div>
+            ))}
           </div>
-        )}
+        </section>
+      )}
 
-        {/* Navigation */}
-        <div className="flex justify-between">
-          <Link 
-            href="/warehouse"
-            className="flex items-center px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Warehouse
-          </Link>
-          
-          <Link 
-            href={booking.source === 'email' ? `/bookings/${booking.id}` : `/bookings/${booking.id}/fulfill`}
-            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-          >
-            View Booking Details
-          </Link>
-        </div>
+      {/* Navigation */}
+      <div className="flex gap-2">
+        <Link href="/bookings" className="inline-flex items-center px-3 py-1.5 text-sm border border-gray-300 text-gray-700 rounded hover:bg-gray-50">
+          All bookings
+        </Link>
+        <Link
+          href={`/bookings/${booking.id}/fulfill`}
+          className="inline-flex items-center px-3 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700"
+        >
+          View booking
+        </Link>
       </div>
     </div>
   );

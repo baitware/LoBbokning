@@ -20,7 +20,7 @@ export async function updateCustomerStats(customerId: string) {
         returnAt: true,
         lines: {
           include: {
-            product: { select: { name: true, defaultPrice: true, studentPrice: true, dealX: true, dealPrice: true, studentDealPrice: true } },
+            product: { select: { name: true, isPurchase: true, defaultPrice: true, studentPrice: true, dealX: true, dealPrice: true, studentDealPrice: true } },
             package: { select: { defaultPrice: true, studentPrice: true, dealX: true, dealPrice: true, studentDealPrice: true } }
           }
         }
@@ -53,10 +53,10 @@ export async function updateCustomerStats(customerId: string) {
             pkg: line.package || undefined
           });
 
-          // Gaffatejp products are purchases, not rentals — no multi-day billing
-          const isGaffatejp = line.product?.name?.toLowerCase().includes('gaffatejp');
+          // Purchase products are one-time, not rentals — no multi-day billing
+          const isPurchase = line.product?.isPurchase ?? false;
 
-          totalRevenue += isGaffatejp ? dailyLinePrice : dailyLinePrice * days;
+          totalRevenue += isPurchase ? dailyLinePrice : dailyLinePrice * days;
         }
       }
     }

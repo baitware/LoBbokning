@@ -1,31 +1,24 @@
 import { prisma } from '@/lib/prisma';
 import { NextRequest, NextResponse } from 'next/server';
+import { REPAIR_STATUSES } from '@/lib/constants';
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const { repairStatus, repairNotes } = await request.json();
 
-    // Validate repair status
-    const validStatuses = [
-      'needs_assessment',
-      'repairable', 
-      'needs_repair',
-      'total_loss',
-      'repaired'
-    ];
-
-    if (!validStatuses.includes(repairStatus)) {
+    if (!(REPAIR_STATUSES as readonly string[]).includes(repairStatus)) {
       return NextResponse.json(
         { error: 'Invalid repair status' },
         { status: 400 }
       );
     }
 
-    const damageRecord = await (prisma as any).damageRecord.update({
-      where: { id: params.id },
+    const damageRecord = await prisma.damageRecord.update({
+      where: { id },
       data: {
         repairStatus,
         repairNotes: repairNotes || null,

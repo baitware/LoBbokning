@@ -4,9 +4,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { BookingStatus } from '@prisma/client';
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const bookingId = params.id;
+    const { id: bookingId } = await params;
     const body = await req.json();
     const { pickedItems, accessories, picker } = body;
 
@@ -94,37 +94,35 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
     // Create BookingAccessory records instead of booking lines
     if (accessories && accessories.length > 0) {
+      // Look up names from DB in one query
+      const uniqueIds = [...new Set(
+        (accessories as { type: string }[]).map((a) => a.type.split('-')[0])
+      )];
+      const accessoryTypeRows = await prisma.accessoryType.findMany({
+        where: { id: { in: uniqueIds } },
+        select: { id: true, name: true },
+      });
+      const nameMap = Object.fromEntries(accessoryTypeRows.map((r) => [r.id, r.name]));
+
       const accessoryRecords = await Promise.all(
-        accessories.map(async (accessory: { type: string; quantity: number }) => {
-          // Parse accessory key (might be "xlr-yellow" or just "grendosa")
-          const [accessoryId, variant] = accessory.type.includes('-') 
+        (accessories as { type: string; quantity: number }[]).map((accessory) => {
+          const [accessoryId, variant] = accessory.type.includes('-')
             ? accessory.type.split('-', 2)
             : [accessory.type, null];
-          
-          // Get the human-readable name for the accessory
-          const accessoryNames: Record<string, string> = {
-            'xlr': 'XLR',
-            '230v': '230V',
-            'grendosa': 'Grendosa',
-            'aux-rca': 'AUX→RCA',
-            'aux-dxlr': 'AUX→Dubbel XLR',
-            'monojack': 'Monoplugg'
-          };
-          
           return prisma.bookingAccessory.create({
             data: {
               bookingId: bookingId,
               accessoryId: accessoryId,
-              name: accessoryNames[accessoryId] || accessoryId,
+              name: nameMap[accessoryId] || accessoryId,
               variant: variant,
               qty: accessory.quantity,
               qtyPicked: accessory.quantity,
-              qtyReturned: 0
-            }
+              qtyReturned: 0,
+            },
           });
         })
       );
-      
+
       console.log(`Created ${accessoryRecords.length} accessory records`);
     }
 

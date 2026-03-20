@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, X, AlertTriangle, ArrowLeft, DollarSign, Package } from 'lucide-react';
+import { Check, AlertTriangle, ChevronLeft, AlertCircle } from 'lucide-react';
 import { formatDateHuman } from '@/lib/date-format';
 
 interface Product {
@@ -14,11 +14,7 @@ interface Product {
   category?: { id: string; name: string; slug: string } | null;
 }
 
-interface PackageItem {
-  qty: number;
-  product: Product;
-}
-
+interface PackageItem { qty: number; product: Product }
 interface Package {
   id: string;
   name: string;
@@ -38,26 +34,6 @@ interface BookingLine {
   damageCost?: number | null;
 }
 
-interface Customer {
-  id: string;
-  name: string;
-  email: string;
-}
-
-interface Booking {
-  id: string;
-  status: string;
-  title: string | null;
-  returnAt: string;
-  customer: Customer;
-  lines: BookingLine[];
-  accessories?: BookingAccessory[];
-}
-
-interface ReturnClientProps {
-  booking: Booking;
-}
-
 interface BookingAccessory {
   id: string;
   accessoryId: string;
@@ -68,508 +44,305 @@ interface BookingAccessory {
   qtyReturned: number;
 }
 
-interface ReturnItem {
-  lineId: string;
-  itemName: string;
-  qty: number;
-  qtyReturned: number;
-  packageName?: string;
-  packageId?: string;
+interface Booking {
+  id: string;
+  status: string;
+  title: string | null;
+  returnAt: string | Date | null;
+  customer: { id: string; name: string; email: string } | null;
+  lines: BookingLine[];
+  accessories?: BookingAccessory[];
 }
 
-export default function ReturnClient({ booking }: ReturnClientProps) {
-  const router = useRouter();
-  const [returnItems, setReturnItems] = useState<{ [key: string]: number }>({});
-  const [damageItems, setDamageItems] = useState<{ [key: string]: { isDamaged: boolean; notes: string; cost: number } }>({});
-  const [accessoryReturns, setAccessoryReturns] = useState<{ [key: string]: number }>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
+function ReturnStatusBadge({ returned, total }: { returned: number; total: number }) {
+  if (returned >= total) {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-700">
+        <Check size={10} /> OK
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-700">
+      <AlertTriangle size={10} /> {returned}/{total}
+    </span>
+  );
+}
 
-  // Initialize return quantities based on what was picked up
-  const initializeReturnData = () => {
-    const items: { [key: string]: number } = {};
-    const damages: { [key: string]: { isDamaged: boolean; notes: string; cost: number } } = {};
-    const accessories: { [key: string]: number } = {};
-    
+export default function ReturnClient({ booking }: { booking: Booking }) {
+  const router = useRouter();
+  const [returnItems, setReturnItems] = useState<Record<string, number>>({});
+  const [damageItems, setDamageItems] = useState<Record<string, { isDamaged: boolean; notes: string; cost: number }>>({});
+  const [accessoryReturns, setAccessoryReturns] = useState<Record<string, number>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const items: Record<string, number> = {};
+    const damages: Record<string, { isDamaged: boolean; notes: string; cost: number }> = {};
+    const accessories: Record<string, number> = {};
     booking.lines.forEach((line) => {
       items[line.id] = line.qtyReturned || 0;
-      damages[line.id] = {
-        isDamaged: line.isDamaged || false,
-        notes: line.damageNotes || '',
-        cost: line.damageCost || 0
-      };
+      damages[line.id] = { isDamaged: line.isDamaged || false, notes: line.damageNotes || '', cost: line.damageCost || 0 };
     });
-
-    // Initialize accessory returns
-    if (booking.accessories) {
-      booking.accessories.forEach((accessory) => {
-        accessories[accessory.id] = accessory.qtyReturned || 0;
-      });
-    }
-    
+    booking.accessories?.forEach((a) => { accessories[a.id] = a.qtyReturned || 0; });
     setReturnItems(items);
     setDamageItems(damages);
     setAccessoryReturns(accessories);
-  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  // Initialize on component mount
-  useState(() => {
-    initializeReturnData();
-  });
+  const totalDamageCost = Object.values(damageItems).reduce((s, d) => s + (d.isDamaged ? d.cost : 0), 0);
+  const allReturned = booking.lines.every((l) => (returnItems[l.id] || 0) >= l.qty);
 
-  const handleReturnQuantityChange = (lineId: string, quantity: number) => {
-    setReturnItems(prev => ({
-      ...prev,
-      [lineId]: Math.max(0, quantity)
-    }));
-  };
-
-  const handleDamageToggle = (lineId: string) => {
-    setDamageItems(prev => ({
-      ...prev,
-      [lineId]: {
-        ...prev[lineId],
-        isDamaged: !prev[lineId]?.isDamaged
-      }
-    }));
-  };
-
-  const handleDamageNotesChange = (lineId: string, notes: string) => {
-    setDamageItems(prev => ({
-      ...prev,
-      [lineId]: {
-        ...prev[lineId],
-        notes
-      }
-    }));
-  };
-
-  const handleDamageCostChange = (lineId: string, cost: number) => {
-    setDamageItems(prev => ({
-      ...prev,
-      [lineId]: {
-        ...prev[lineId],
-        cost: Math.max(0, cost)
-      }
-    }));
-  };
-
-  const handleAccessoryReturnChange = (accessoryId: string, quantity: number) => {
-    setAccessoryReturns(prev => ({
-      ...prev,
-      [accessoryId]: Math.max(0, quantity)
-    }));
-  };
-
-  const calculateTotalDamageCost = () => {
-    return Object.values(damageItems).reduce((total, item) => {
-      return total + (item.isDamaged ? item.cost : 0);
-    }, 0);
-  };
-
-  // Group items for display
-  const getGroupedReturnItems = () => {
-    const packages: Record<string, { name: string; lines: BookingLine[] }> = {};
-    const standaloneLines: BookingLine[] = [];
-
-    booking.lines.forEach(line => {
-      if (line.package) {
-        if (!packages[line.id]) {
-          packages[line.id] = {
-            name: line.package.name,
-            lines: []
-          };
-        }
-        packages[line.id].lines.push(line);
-      } else {
-        standaloneLines.push(line);
-      }
-    });
-
-    return { packages, standaloneLines };
-  };
-
-  const handleSubmitReturn = async () => {
+  async function handleSubmit() {
     setIsSubmitting(true);
-    
+    setSubmitError(null);
     try {
-      const response = await fetch(`/api/bookings/${booking.id}/return`, {
+      const res = await fetch(`/api/bookings/${booking.id}/return`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          returnItems,
-          damageItems,
-          accessoryReturns,
-          totalDamageCost: calculateTotalDamageCost()
-        }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ returnItems, damageItems, accessoryReturns, totalDamageCost }),
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to process return');
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        setSubmitError(data?.detail || data?.error || 'Failed to process return');
+        return;
       }
-
-      const result = await response.json();
-      
-      // Redirect to completion page if all returned, otherwise back to fulfillment
-      if (result.redirectTo) {
-        router.push(result.redirectTo);
-      } else {
-        router.push(`/bookings/${booking.id}/fulfill`);
-      }
-    } catch (error) {
-      console.error('Error processing return:', error);
-      alert('Failed to process return. Please try again.');
+      const result = await res.json();
+      router.push(result.redirectTo || `/bookings/${booking.id}/fulfill`);
+    } catch {
+      setSubmitError('Network error. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
-  };
+  }
 
-  const allItemsReturned = booking.lines.every((line) => {
-    const returned = returnItems[line.id] || 0;
-    return returned >= line.qty;
-  });
+  // Separate package lines from standalone
+  const packageLines = booking.lines.filter((l) => l.package);
+  const standaloneLines = booking.lines.filter((l) => !l.package);
 
-  const { packages, standaloneLines } = getGroupedReturnItems();
+  // Group package lines by line ID (each package booking line is one line with a package)
+  const packageGroups = packageLines.reduce<Record<string, { name: string; lines: BookingLine[] }>>((acc, line) => {
+    const key = line.id;
+    if (!acc[key]) acc[key] = { name: line.package!.name, lines: [] };
+    acc[key].lines.push(line);
+    return acc;
+  }, {});
 
-  return (
-    <div className="min-h-screen bg-gray-50 p-4">
-      {/* Header */}
-      <div className="mb-6">
-        <button
-          onClick={() => router.back()}
-          className="flex items-center text-blue-600 hover:text-blue-800 mb-4"
-        >
-          <ArrowLeft className="w-4 h-4 mr-1" />
-          Back
-        </button>
-        
-        <div className="bg-white rounded-lg shadow-sm p-6">
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">Return Equipment</h1>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-gray-600">
-            <div>
-              <strong>Booking ID:</strong> {booking.id}
-            </div>
-            <div>
-              <strong>Customer:</strong> {booking.customer?.name || 'N/A'}
-            </div>
-            <div>
-              <strong>Return Date:</strong> {booking.returnAt ? formatDateHuman(booking.returnAt) : 'Not set'}
-            </div>
-          </div>
-        </div>
-      </div>
+  function LineRow({ line }: { line: BookingLine }) {
+    const returnQty = returnItems[line.id] || 0;
+    const damageInfo = damageItems[line.id] || { isDamaged: false, notes: '', cost: 0 };
+    const name = line.product?.name || line.rawLabel || '—';
 
-      {/* Return Checklist */}
-      <div className="space-y-4 mb-6">
-        {/* Package Items */}
-        {Object.entries(packages).map(([packageLineId, packageData]) => (
-          <div key={packageLineId} className="bg-white rounded-lg shadow-sm border border-gray-200">
-            <div className="bg-purple-50 px-4 py-3 border-b border-purple-200 rounded-t-lg">
-              <h3 className="text-lg font-semibold text-purple-900">{packageData.name}</h3>
-              <p className="text-sm text-purple-700">Package with {packageData.lines.length} components</p>
-            </div>
-            
-            {packageData.lines.map((line) => {
-              const returnQty = returnItems[line.id] || 0;
-              const damageInfo = damageItems[line.id] || { isDamaged: false, notes: '', cost: 0 };
-              const isFullyReturned = returnQty >= line.qty;
-
-              return (
-                <div key={line.id} className="p-6 border-b border-gray-100 last:border-b-0 bg-purple-25">
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex items-center space-x-3 flex-1">
-                      <div className="w-2 h-2 bg-purple-300 rounded-full"></div>
-                      <div>
-                        <h4 className="text-lg font-semibold text-gray-900">
-                          {line.product?.name || line.rawLabel}
-                        </h4>
-                        <p className="text-sm text-gray-600">
-                          Quantity: {line.qty} | Returned: {returnQty}
-                        </p>
-                      </div>
-                    </div>
-                    <div className={`p-2 rounded-full ${isFullyReturned ? 'bg-green-100' : 'bg-yellow-100'}`}>
-                      {isFullyReturned ? (
-                        <Check className="w-5 h-5 text-green-600" />
-                      ) : (
-                        <AlertTriangle className="w-5 h-5 text-yellow-600" />
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {/* Return Quantity */}
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Return Quantity
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        max={line.qty}
-                        value={returnQty}
-                        onChange={(e) => handleReturnQuantityChange(line.id, parseInt(e.target.value) || 0)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-
-                    {/* Damage Toggle */}
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Damage Status
-                      </label>
-                      <button
-                        onClick={() => handleDamageToggle(line.id)}
-                        className={`w-full px-3 py-2 rounded-md text-sm font-medium ${
-                          damageInfo.isDamaged
-                            ? 'bg-red-100 text-red-800 border border-red-300'
-                            : 'bg-green-100 text-green-800 border border-green-300'
-                        }`}
-                      >
-                        {damageInfo.isDamaged ? 'Damaged' : 'No Damage'}
-                      </button>
-                    </div>
-
-                    {/* Damage Cost (only if damaged) */}
-                    {damageInfo.isDamaged && (
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                          Damage Cost (SEK)
-                        </label>
-                        <div className="relative">
-                          <DollarSign className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
-                          <input
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            value={damageInfo.cost / 100}
-                            onChange={(e) => handleDamageCostChange(line.id, Math.round((parseFloat(e.target.value) || 0) * 100))}
-                            className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            placeholder="0.00"
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Damage Notes (only if damaged) */}
-                  {damageInfo.isDamaged && (
-                    <div className="mt-4">
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Damage Notes
-                      </label>
-                      <textarea
-                        value={damageInfo.notes}
-                        onChange={(e) => handleDamageNotesChange(line.id, e.target.value)}
-                        rows={3}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Describe the damage..."
-                      />
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        ))}
-
-        {/* Standalone Items */}
-        {standaloneLines.map((line) => {
-          const returnQty = returnItems[line.id] || 0;
-          const damageInfo = damageItems[line.id] || { isDamaged: false, notes: '', cost: 0 };
-          const isFullyReturned = returnQty >= line.qty;
-
-          return (
-            <div key={line.id} className="bg-white rounded-lg shadow-sm p-6">
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex-1">
-                  <h3 className="text-lg font-semibold text-gray-900">
-                    {line.product?.name || line.rawLabel}
-                  </h3>
-                  <p className="text-sm text-gray-600">
-                    Quantity: {line.qty} | Returned: {returnQty}
-                  </p>
-                </div>
-                <div className={`p-2 rounded-full ${isFullyReturned ? 'bg-green-100' : 'bg-yellow-100'}`}>
-                  {isFullyReturned ? (
-                    <Check className="w-5 h-5 text-green-600" />
-                  ) : (
-                    <AlertTriangle className="w-5 h-5 text-yellow-600" />
-                  )}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {/* Return Quantity */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Return Quantity
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    max={line.qty}
-                    value={returnQty}
-                    onChange={(e) => handleReturnQuantityChange(line.id, parseInt(e.target.value) || 0)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-
-                {/* Damage Toggle */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Damage Status
-                  </label>
-                  <button
-                    onClick={() => handleDamageToggle(line.id)}
-                    className={`w-full px-3 py-2 rounded-md text-sm font-medium ${
-                      damageInfo.isDamaged
-                        ? 'bg-red-100 text-red-800 border border-red-300'
-                        : 'bg-green-100 text-green-800 border border-green-300'
-                    }`}
-                  >
-                    {damageInfo.isDamaged ? 'Damaged' : 'No Damage'}
-                  </button>
-                </div>
-
-                {/* Damage Cost (only if damaged) */}
-                {damageInfo.isDamaged && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Damage Cost (SEK)
-                    </label>
-                    <div className="relative">
-                      <DollarSign className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={damageInfo.cost / 100}
-                        onChange={(e) => handleDamageCostChange(line.id, Math.round((parseFloat(e.target.value) || 0) * 100))}
-                        className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="0.00"
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Damage Notes (only if damaged) */}
-              {damageInfo.isDamaged && (
-                <div className="mt-4">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Damage Notes
-                  </label>
-                  <textarea
-                    value={damageInfo.notes}
-                    onChange={(e) => handleDamageNotesChange(line.id, e.target.value)}
-                    rows={3}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Describe the damage..."
-                  />
-                </div>
-                )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Accessories Section */}
-      {booking.accessories && booking.accessories.length > 0 && (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
-          <div className="px-4 py-3 border-b border-gray-200">
-            <h2 className="font-semibold text-gray-900">Returned Accessories</h2>
-            <p className="text-sm text-gray-600">Cables and accessories that were picked up</p>
-          </div>
-          
-          <div className="p-4 space-y-4">
-            {booking.accessories.map((accessory) => {
-              const returnedQty = accessoryReturns[accessory.id] || 0;
-              const isFullyReturned = returnedQty >= accessory.qtyPicked;
-              
-              return (
-                <div key={accessory.id} className="border rounded-lg p-4 bg-gray-50">
-                  <div className="flex items-center justify-between mb-3">
-                    <div>
-                      <h3 className="font-medium text-gray-900">
-                        {accessory.name}
-                        {accessory.variant && (
-                          <span className="ml-2 text-sm text-gray-600">({accessory.variant})</span>
-                        )}
-                      </h3>
-                      <p className="text-sm text-gray-600">
-                        Picked: {accessory.qtyPicked} | Returned: {returnedQty}
-                      </p>
-                    </div>
-                    <div className={`p-2 rounded-full ${isFullyReturned ? 'bg-green-100' : 'bg-yellow-100'}`}>
-                      {isFullyReturned ? (
-                        <Check className="w-4 h-4 text-green-600" />
-                      ) : (
-                        <AlertTriangle className="w-4 h-4 text-yellow-600" />
-                      )}
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600">Return Quantity</span>
-                    <div className="flex items-center space-x-2">
-                      <button
-                        onClick={() => handleAccessoryReturnChange(accessory.id, returnedQty - 1)}
-                        disabled={returnedQty === 0}
-                        className="p-1 text-gray-500 hover:text-gray-700 disabled:opacity-50 border border-gray-300 rounded"
-                      >
-                        -
-                      </button>
-                      <span className="w-8 text-center font-medium">
-                        {returnedQty}
-                      </span>
-                      <button
-                        onClick={() => handleAccessoryReturnChange(accessory.id, returnedQty + 1)}
-                        disabled={returnedQty >= accessory.qtyPicked}
-                        className="p-1 text-gray-500 hover:text-gray-700 disabled:opacity-50 border border-gray-300 rounded"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Summary & Actions */}
-      <div className="bg-white rounded-lg shadow-sm p-6">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center space-y-4 md:space-y-0">
-          <div>
-            <h3 className="text-lg font-semibold text-gray-900">Return Summary</h3>
-            <p className="text-sm text-gray-600">
-              {allItemsReturned ? 'All items have been returned' : 'Some items are still missing'}
-            </p>
-            {calculateTotalDamageCost() > 0 && (
-              <p className="text-sm text-red-600 mt-1">
-                Total Damage Cost: {(calculateTotalDamageCost() / 100).toFixed(2)} SEK
-              </p>
+    return (
+      <div className="p-4">
+        <div className="flex items-center gap-4 flex-wrap">
+          <div className="flex-1 min-w-0">
+            <div className="text-sm font-medium text-gray-900 truncate">{name}</div>
+            {line.product?.sku && (
+              <div className="font-mono text-xs text-gray-400">{line.product.sku}</div>
             )}
           </div>
-
-          <div className="flex space-x-3">
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="text-xs text-gray-500">Out: <span className="font-medium text-gray-700">{line.qty}</span></div>
+            <div className="space-y-0.5">
+              <label className="block text-xs text-gray-500">Returned</label>
+              <input
+                type="number"
+                min={0}
+                max={line.qty}
+                value={returnQty}
+                onChange={(e) => setReturnItems((p) => ({ ...p, [line.id]: Math.max(0, parseInt(e.target.value) || 0) }))}
+                className="w-16 px-2 py-1 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+            <ReturnStatusBadge returned={returnQty} total={line.qty} />
             <button
-              onClick={() => router.back()}
-              className="px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50"
+              onClick={() => setDamageItems((p) => ({ ...p, [line.id]: { ...p[line.id], isDamaged: !p[line.id]?.isDamaged } }))}
+              className={`px-2.5 py-1 text-xs font-medium rounded border ${
+                damageInfo.isDamaged
+                  ? 'bg-red-100 text-red-700 border-red-300'
+                  : 'border-gray-300 text-gray-600 hover:bg-gray-50'
+              }`}
             >
-              Cancel
-            </button>
-            <button
-              onClick={handleSubmitReturn}
-              disabled={isSubmitting}
-              className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isSubmitting ? 'Processing...' : 'Complete Return'}
+              {damageInfo.isDamaged ? 'Damaged' : 'No damage'}
             </button>
           </div>
+        </div>
+
+        {damageInfo.isDamaged && (
+          <div className="mt-3 pt-3 border-t border-gray-100 grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="block text-xs font-medium text-gray-600 uppercase tracking-wide">Damage notes</label>
+              <textarea
+                rows={2}
+                value={damageInfo.notes}
+                onChange={(e) => setDamageItems((p) => ({ ...p, [line.id]: { ...p[line.id], notes: e.target.value } }))}
+                placeholder="Describe the damage…"
+                className="w-full px-2.5 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="block text-xs font-medium text-gray-600 uppercase tracking-wide">Cost (SEK)</label>
+              <input
+                type="number"
+                min={0}
+                step={0.01}
+                value={damageInfo.cost / 100}
+                onChange={(e) => setDamageItems((p) => ({
+                  ...p,
+                  [line.id]: { ...p[line.id], cost: Math.round((parseFloat(e.target.value) || 0) * 100) },
+                }))}
+                placeholder="0.00"
+                className="w-full px-2.5 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            onClick={() => router.back()}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-gray-300 text-gray-700 text-sm font-medium rounded hover:bg-gray-50 shrink-0"
+          >
+            <ChevronLeft size={14} />
+            Back
+          </button>
+          <div className="min-w-0">
+            <h1 className="text-lg font-semibold text-gray-900">Return equipment</h1>
+            <p className="text-xs text-gray-500">
+              {booking.customer?.name || '—'}
+              {booking.returnAt && ` · Due ${formatDateHuman(booking.returnAt)}`}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Package groups */}
+      {Object.entries(packageGroups).map(([key, group]) => (
+        <section key={key} className="bg-white border border-gray-200 rounded-md">
+          <div className="px-4 py-3 border-b border-gray-200 flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-gray-900">{group.name}</h2>
+            <span className="text-xs text-gray-400">Package</span>
+          </div>
+          <div className="divide-y divide-gray-100">
+            {group.lines.map((line) => <LineRow key={line.id} line={line} />)}
+          </div>
+        </section>
+      ))}
+
+      {/* Standalone items */}
+      {standaloneLines.length > 0 && (
+        <section className="bg-white border border-gray-200 rounded-md">
+          <div className="px-4 py-3 border-b border-gray-200">
+            <h2 className="text-sm font-semibold text-gray-900">Items</h2>
+          </div>
+          <div className="divide-y divide-gray-100">
+            {standaloneLines.map((line) => <LineRow key={line.id} line={line} />)}
+          </div>
+        </section>
+      )}
+
+      {/* Accessories */}
+      {booking.accessories && booking.accessories.length > 0 && (
+        <section className="bg-white border border-gray-200 rounded-md">
+          <div className="px-4 py-3 border-b border-gray-200">
+            <h2 className="text-sm font-semibold text-gray-900">Accessories</h2>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead>
+                <tr className="border-b border-gray-200 bg-gray-50">
+                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Accessory</th>
+                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Picked</th>
+                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Returned</th>
+                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {booking.accessories.map((acc) => {
+                  const returnedQty = accessoryReturns[acc.id] || 0;
+                  return (
+                    <tr key={acc.id} className="hover:bg-gray-50">
+                      <td className="px-4 py-2 text-gray-900">
+                        {acc.name}
+                        {acc.variant && <span className="ml-1.5 text-xs text-gray-400">({acc.variant})</span>}
+                      </td>
+                      <td className="px-4 py-2 text-gray-700">{acc.qtyPicked}</td>
+                      <td className="px-4 py-2">
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => setAccessoryReturns((p) => ({ ...p, [acc.id]: Math.max(0, returnedQty - 1) }))}
+                            disabled={returnedQty === 0}
+                            className="w-6 h-6 flex items-center justify-center border border-gray-300 rounded text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+                          >
+                            −
+                          </button>
+                          <span className="w-6 text-center text-sm font-medium">{returnedQty}</span>
+                          <button
+                            onClick={() => setAccessoryReturns((p) => ({ ...p, [acc.id]: Math.min(acc.qtyPicked, returnedQty + 1) }))}
+                            disabled={returnedQty >= acc.qtyPicked}
+                            className="w-6 h-6 flex items-center justify-center border border-gray-300 rounded text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </td>
+                      <td className="px-4 py-2">
+                        <ReturnStatusBadge returned={returnedQty} total={acc.qtyPicked} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {/* Submit bar */}
+      <div className="bg-white border border-gray-200 rounded-md px-4 py-3 flex items-center justify-between gap-4">
+        <div className="text-sm text-gray-700 space-y-0.5">
+          <div>
+            {allReturned
+              ? <span className="text-green-700 font-medium flex items-center gap-1"><Check size={13} /> All items accounted for</span>
+              : <span className="text-yellow-700">Some items still missing</span>
+            }
+          </div>
+          {totalDamageCost > 0 && (
+            <div className="text-xs text-red-600">
+              Damage total: <span className="font-semibold">{(totalDamageCost / 100).toFixed(2)} SEK</span>
+            </div>
+          )}
+        </div>
+        <div className="flex items-center gap-3">
+          {submitError && (
+            <div className="flex gap-1.5 items-center text-xs text-red-600">
+              <AlertCircle size={13} />
+              {submitError}
+            </div>
+          )}
+          <button
+            onClick={() => router.back()}
+            className="inline-flex items-center px-3 py-1.5 text-sm border border-gray-300 text-gray-700 rounded hover:bg-gray-50"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleSubmit}
+            disabled={isSubmitting}
+            className="inline-flex items-center px-3 py-1.5 text-sm bg-blue-600 text-white font-medium rounded hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isSubmitting ? 'Processing…' : 'Complete return'}
+          </button>
         </div>
       </div>
     </div>

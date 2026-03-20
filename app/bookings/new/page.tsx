@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { Search, User, Users } from 'lucide-react';
 import DateRangePicker from '@/components/DateRangePicker';
+import { createNoonISO, isSunday } from '@/lib/api-utils';
 
 interface Customer {
   id: string;
@@ -14,19 +15,6 @@ interface Customer {
   totalBookings: number;
   section?: { name: string } | null;
   committee?: { name: string } | null;
-}
-
-function atNoonLocalISO(dateStr: string) {
-  // dateStr = 'YYYY-MM-DD'
-  const [y, m, d] = dateStr.split('-').map(Number);
-  // construct in local time at 12:00
-  const dt = new Date(y, (m ?? 1) - 1, d ?? 1, 12, 0, 0, 0);
-  return dt.toISOString();
-}
-function isSunday(dateStr: string) {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const dt = new Date(y, (m ?? 1) - 1, d ?? 1);
-  return dt.getDay() === 0;
 }
 
 export default function NewBookingPage() {
@@ -127,8 +115,8 @@ export default function NewBookingPage() {
         customerEmail,
         customerPhone,
         notesCustomer,
-        pickupAt: atNoonLocalISO(pickupDate),
-        returnAt: atNoonLocalISO(returnDate),
+        pickupAt: createNoonISO(pickupDate),
+        returnAt: createNoonISO(returnDate),
       })
     });
     const json = await res.json();
@@ -140,33 +128,33 @@ export default function NewBookingPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">New booking</h1>
+      <h1 className="text-lg font-semibold text-gray-900">New booking</h1>
       {err && <div className="p-3 bg-red-50 text-red-700 rounded border border-red-200 text-sm">{err}</div>}
-      <form onSubmit={submit} className="bg-white rounded-xl shadow p-4 space-y-4 max-w-3xl">
-        <div>
-          <label className="text-xs">Title</label>
-          <input name="title" className="border rounded px-2 py-1 w-full" />
+      <form onSubmit={submit} className="bg-white border border-gray-200 rounded-md p-4 space-y-4 max-w-3xl">
+        <div className="space-y-1">
+          <label className="block text-xs font-medium text-gray-600 uppercase tracking-wide">Title</label>
+          <input name="title" className="w-full px-2.5 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
         </div>
 
         {/* Customer Search Section */}
-        <div className="space-y-4 p-4 bg-gray-50 rounded-lg">
+        <div className="space-y-3 p-4 bg-gray-50 border border-gray-200 rounded-md">
           <div className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-gray-600" />
-            <h3 className="font-medium">Customer Information</h3>
+            <Users size={14} className="text-gray-500" />
+            <h3 className="text-sm font-semibold text-gray-900">Customer Information</h3>
           </div>
           
           {/* Customer Search */}
           <div className="relative">
-            <label className="text-xs text-gray-600">Search existing customer</label>
-            <div className="relative">
-              <Search className="absolute left-2 top-2.5 w-4 h-4 text-gray-400" />
+            <label className="block text-xs font-medium text-gray-600 uppercase tracking-wide">Search existing customer</label>
+            <div className="relative mt-1">
+              <Search className="absolute left-2 top-2 w-4 h-4 text-gray-400" />
               <input
                 type="text"
                 placeholder="Search by name or email..."
                 value={customerSearch}
                 onChange={(e) => setCustomerSearch(e.target.value)}
                 onFocus={() => customerSearch.length >= 2 && setShowCustomerDropdown(true)}
-                className="border rounded px-8 py-2 w-full"
+                className="w-full pl-8 pr-2.5 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
               />
               {selectedCustomer && (
                 <button
@@ -181,7 +169,7 @@ export default function NewBookingPage() {
             
             {/* Customer Dropdown */}
             {showCustomerDropdown && customers.length > 0 && (
-              <div className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-60 overflow-y-auto">
+              <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-md max-h-60 overflow-y-auto">
                 {customers.map((customer) => (
                   <button
                     key={customer.id}
@@ -231,33 +219,33 @@ export default function NewBookingPage() {
           )}
 
           {/* Customer Input Fields */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="text-xs">Customer name</label>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="block text-xs font-medium text-gray-600 uppercase tracking-wide">Customer name</label>
               <input
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
-                className="border rounded px-2 py-1 w-full"
+                className="w-full px-2.5 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                 placeholder="Full name"
               />
             </div>
-            <div>
-              <label className="text-xs">Customer email *</label>
+            <div className="space-y-1">
+              <label className="block text-xs font-medium text-gray-600 uppercase tracking-wide">Customer email *</label>
               <input
                 type="email"
                 required
                 value={customerEmail}
                 onChange={(e) => handleEmailChange(e.target.value)}
-                className="border rounded px-2 py-1 w-full"
+                className="w-full px-2.5 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                 placeholder="email@example.com"
               />
             </div>
-            <div className="col-span-2">
-              <label className="text-xs">Phone</label>
+            <div className="col-span-2 space-y-1">
+              <label className="block text-xs font-medium text-gray-600 uppercase tracking-wide">Phone</label>
               <input
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
-                className="border rounded px-2 py-1 w-full"
+                className="w-full px-2.5 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                 placeholder="Phone number"
               />
             </div>
@@ -265,8 +253,8 @@ export default function NewBookingPage() {
         </div>
 
         {/* Booking Dates */}
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Booking Dates *</label>
+        <div className="space-y-1">
+          <label className="block text-xs font-medium text-gray-600 uppercase tracking-wide">Booking Dates *</label>
           <DateRangePicker
             pickupDate={pickupDate}
             returnDate={returnDate}
@@ -276,15 +264,15 @@ export default function NewBookingPage() {
           <div className="text-xs text-gray-500">We pick up/return at 12:00. Closed Sundays.</div>
         </div>
 
-        <div>
-          <label className="text-xs">Notes</label>
-          <textarea name="notes" rows={3} className="border rounded px-2 py-1 w-full" />
+        <div className="space-y-1">
+          <label className="block text-xs font-medium text-gray-600 uppercase tracking-wide">Notes</label>
+          <textarea name="notes" rows={3} className="w-full px-2.5 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
         </div>
-        
+
         <div className="flex justify-end gap-2">
-          <a href="/bookings" className="px-3 py-2 border rounded">Cancel</a>
-          <button className="px-3 py-2 bg-blue-600 text-white rounded" disabled={busy}>
-            {busy?'Creating…':'Create booking'}
+          <a href="/bookings" className="inline-flex items-center px-3 py-1.5 text-sm border border-gray-300 text-gray-700 rounded hover:bg-gray-50">Cancel</a>
+          <button className="inline-flex items-center px-3 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50" disabled={busy}>
+            {busy ? 'Creating…' : 'Create booking'}
           </button>
         </div>
       </form>

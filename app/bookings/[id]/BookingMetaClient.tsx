@@ -52,16 +52,6 @@ export default function BookingMetaClient({
 
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(initialCustomer);
 
-  // helpers to prefill date-only from DateTime
-  function toDateInput(s?: string) {
-    if (!s) return '';
-    const d = new Date(s);
-    const y = d.getFullYear();
-    const m = String(d.getMonth()+1).padStart(2,'0');
-    const da = String(d.getDate()).padStart(2,'0');
-    return `${y}-${m}-${da}`;
-  }
-
   const [form, setForm] = useState({
     title: title||'',
     pickupDate: toDate(pickupAt),
@@ -187,72 +177,79 @@ export default function BookingMetaClient({
   }
 
   return (
-    <form onSubmit={save} className="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <form onSubmit={save} className="grid grid-cols-1 md:grid-cols-3 gap-4">
       {/* Customer */}
-      <section className="bg-white rounded-xl shadow p-4 space-y-2">
-        <h2 className="font-bold">Customer</h2>
-        <CustomerSearch 
+      <section className="bg-white border border-gray-200 rounded-md p-4 space-y-3">
+        <h2 className="text-sm font-semibold text-gray-900">Customer</h2>
+        <CustomerSearch
           selectedCustomer={selectedCustomer}
           onCustomerSelect={(customer) => {
             setSelectedCustomer(customer);
-            if (customer) {
-              broadcastStudent(customer.isStudent);
-            }
+            if (customer) broadcastStudent(customer.isStudent);
           }}
-          onCustomerCreate={(customer) => {
-            // Customer was created, we can optionally show a success message
-            console.log('New customer created:', customer);
-          }}
+          onCustomerCreate={() => {}}
         />
       </section>
 
       {/* Dates */}
-      <section className="bg-white rounded-xl shadow p-4 space-y-2">
-        <h2 className="font-bold">Dates</h2>
+      <section className="bg-white border border-gray-200 rounded-md p-4 space-y-3">
+        <h2 className="text-sm font-semibold text-gray-900">Dates</h2>
         <DateRangePicker
           pickupDate={form.pickupDate}
           returnDate={form.returnDate}
           onPickupChange={(date) => set('pickupDate', date)}
           onReturnChange={(date) => set('returnDate', date)}
         />
-        <div className="text-[11px] text-gray-500 mt-2">
-          Pickup/return at 12:00. Closed Sundays. Click dates to select range.
-        </div>
+        <p className="text-xs text-gray-400">Pickup/return at 12:00. Closed Sundays.</p>
       </section>
 
-      {/* Notes / Title / Payment */}
-      <section className="bg-white rounded-xl shadow p-4 space-y-2">
-        <h2 className="font-bold">Booking</h2>
-        <div>
-          <label className="text-xs">Title</label>
-          <input value={form.title} onChange={e=>set('title', e.target.value)} className="border rounded px-2 py-1 w-full" />
+      {/* Details */}
+      <section className="bg-white border border-gray-200 rounded-md p-4 space-y-3">
+        <h2 className="text-sm font-semibold text-gray-900">Details</h2>
+        <div className="space-y-1">
+          <label className="block text-xs font-medium text-gray-600 uppercase tracking-wide">Title</label>
+          <input
+            value={form.title}
+            onChange={e => set('title', e.target.value)}
+            className="w-full px-2.5 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+          />
         </div>
-        <div>
-          <label className="text-xs">Payment Method</label>
-          <select 
-            value={form.paymentMethod} 
-            onChange={e=>set('paymentMethod', e.target.value as 'CARD' | 'INVOICE')} 
-            className="border rounded px-2 py-1 w-full"
+        <div className="space-y-1">
+          <label className="block text-xs font-medium text-gray-600 uppercase tracking-wide">Payment method</label>
+          <select
+            value={form.paymentMethod}
+            onChange={e => set('paymentMethod', e.target.value as 'CARD' | 'INVOICE')}
+            className="w-full px-2.5 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
           >
             <option value="INVOICE">Invoice</option>
             <option value="CARD">Card (with deposit)</option>
           </select>
           {form.paymentMethod === 'CARD' && (
-            <div className="text-[11px] text-blue-600 mt-1">
-              A deposit equal to 1 day's cost will be added to the booking.
-            </div>
+            <p className="text-xs text-blue-600">Deposit = 1 day's rental cost.</p>
           )}
         </div>
-        <div>
-          <label className="text-xs">Notes</label>
-          <textarea rows={3} value={form.notesCustomer} onChange={e=>set('notesCustomer', e.target.value)} className="border rounded px-2 py-1 w-full" />
+        <div className="space-y-1">
+          <label className="block text-xs font-medium text-gray-600 uppercase tracking-wide">Notes</label>
+          <textarea
+            rows={3}
+            value={form.notesCustomer}
+            onChange={e => set('notesCustomer', e.target.value)}
+            className="w-full px-2.5 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+          />
         </div>
       </section>
 
       {/* Error + Save */}
       <div className="md:col-span-3 flex justify-end items-center gap-3">
-        {err && <div className="px-3 py-2 text-sm bg-red-50 text-red-700 border border-red-200 rounded">{err}</div>}
-        <button disabled={busy} className="px-3 py-2 bg-blue-600 text-white rounded">{busy ? 'Saving…' : 'Save changes'}</button>
+        {err && (
+          <div className="flex-1 px-3 py-1.5 text-sm bg-red-50 text-red-700 border border-red-200 rounded">{err}</div>
+        )}
+        <button
+          disabled={busy}
+          className="inline-flex items-center px-3 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {busy ? 'Saving…' : 'Save changes'}
+        </button>
       </div>
     </form>
   );

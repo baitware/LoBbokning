@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { updateCustomerStats } from '@/lib/customer-utils';
 import { BookingStatus } from '@prisma/client';
 import { DEFAULT_VALUES } from '@/lib/constants';
 
@@ -19,15 +20,16 @@ function determineDamageType(notes: string): string {
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { returnItems, damageItems, totalDamageCost } = await request.json();
+    const { id: bookingId } = await params;
+    const { returnItems, damageItems, accessoryReturns, totalDamageCost } = await request.json();
 
     // Get the booking and validate status
     const booking = await prisma.booking.findUnique({
-      where: { id: params.id },
-      include: { lines: true }
+      where: { id: bookingId },
+      include: { lines: true, accessories: true }
     });
 
     if (!booking) {
@@ -79,7 +81,7 @@ export async function POST(
         if (damageInfo.isDamaged && damageInfo.cost > 0) {
           await tx.damageRecord.create({
             data: {
-              bookingId: params.id,
+              bookingId: bookingId,
               bookingLineId: line.id,
               damageType: determineDamageType(damageInfo.notes),
               description: damageInfo.notes || 'Damage noted during return',
@@ -87,6 +89,19 @@ export async function POST(
               isProcessed: false
             }
           });
+        }
+      }
+
+      // Update accessory return quantities
+      if (accessoryReturns && booking.accessories.length > 0) {
+        for (const acc of booking.accessories) {
+          const qtyReturned = accessoryReturns[acc.id] ?? acc.qtyReturned;
+          if (qtyReturned !== acc.qtyReturned) {
+            await tx.bookingAccessory.update({
+              where: { id: acc.id },
+              data: { qtyReturned },
+            });
+          }
         }
       }
 
@@ -101,7 +116,7 @@ export async function POST(
       }
 
       await tx.booking.update({
-        where: { id: params.id },
+        where: { id: bookingId },
         data: bookingUpdate
       });
     });
@@ -118,7 +133,6 @@ export async function POST(
     // Update customer stats (non-critical)
     if (allReturned && booking.customerId) {
       try {
-        const { updateCustomerStats } = await import('@/lib/customer-utils');
         await updateCustomerStats(booking.customerId);
       } catch (e) {
         console.error('Failed to update customer stats after return:', e);
@@ -129,7 +143,7 @@ export async function POST(
       ok: true,
       allReturned,
       totalDamageCost,
-      redirectTo: allReturned ? `/bookings/${params.id}/return/complete` : undefined
+      redirectTo: allReturned ? `/bookings/${bookingId}/return/complete` : undefined
     });
 
   } catch (error) {
@@ -158,7 +172,7 @@ async function handleDamagePayment(
         where: { id: booking.id },
         data: {
           depositAmount: 0,
-          notesCustomer: `${booking.notesCustomer || ''}\n\nDamage excess to pay on spot: ${Math.abs(remainingDeposit)} SEK`.trim()
+          notesCustomer: `${booking.notesCustomer || ''}\n\nDamage excess to pay on spot: ${(Math.abs(remainingDeposit) / 100).toFixed(2)} SEK`.trim()
         }
       });
     }

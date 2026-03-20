@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
       // Products
       prisma.product.findMany({
         select: {
-          id: true, name: true, sku: true, type: true, active: true,
+          id: true, name: true, sku: true, type: true, active: true, isPurchase: true,
           defaultPrice: true, studentPrice: true, dealX: true, dealPrice: true, studentDealPrice: true,
           qtyOnHand: true, storageUnit: true,
           category: { select: { id: true, slug: true, name: true } }

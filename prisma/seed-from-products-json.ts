@@ -1,8 +1,7 @@
 import { PrismaClient } from '@prisma/client';
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
 import * as fs from 'fs';
 import * as path from 'path';
-
-const prisma = new PrismaClient();
 
 // Map site category keys -> our slugs
 const CAT_MAP: Record<string, { slug: string; name: string }> = {
@@ -10,14 +9,14 @@ const CAT_MAP: Record<string, { slug: string; name: string }> = {
   ljus:       { slug: 'lighting', name: 'Lighting' },
   bild:       { slug: 'bild',     name: 'Bild' },
   tillbehor:  { slug: 'access',   name: 'Accessories' },
-  paket:      { slug: 'packages', name: 'Packages' }, // only used to know it's packages; we won’t assign package category
+  paket:      { slug: 'packages', name: 'Packages' }, // only used to know it's packages; we won't assign package category
 };
 
 type Item = {
   id: number;
   name: string;
   short?: string;
-  url: string;            // we’ll use this as SKU
+  url: string;            // we'll use this as SKU
   prices: { student: number; normal: number };
   unit: string;           // e.g. "dygn" or "st"
   xForPrice?: { x: number; prices: { student: number; normal: number } } | null;
@@ -50,20 +49,12 @@ function inferType(catKey: string, item: Item): 'COUNTED'|'UNTRACKED' {
 // normalize string for loose matching
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g,' ').replace(/[^a-z0-9åäö\- ]/gi,'').trim();
 
-async function main() {
+export async function seedProducts(prisma: PrismaClient) {
   const file = path.join(process.cwd(), 'prisma', 'products.json');
   const raw = fs.readFileSync(file, 'utf8');
   const data: Root = JSON.parse(raw);
 
-  // prisma/seed.ts (or your seed script)
-  await prisma.customer.upsert({
-    where: { email: 'anna@example.com' },
-    update: { isStudent: true }, // ← now a student
-    create: { name: 'Anna Andersson', email: 'anna@example.com', phone: '+46701234567', isStudent: true },
-  });
-
-
-  // 1) Upsert categories (except “paket” which we don’t use as product category)
+  // 1) Upsert categories (except "paket" which we don't use as product category)
   const catIdBySlug = new Map<string, string>();
   for (const key of Object.keys(data)) {
     if (!CAT_MAP[key]) continue;
@@ -140,7 +131,7 @@ async function main() {
   // 3) Upsert packages (with items if we can parse them)
   const pkItemsFromHtml = (html?: string) => {
     if (!html) return [] as { qty: number; name: string }[];
-    // very simple parse of “<li>1x Something</li>”
+    // very simple parse of "<li>1x Something</li>"
     const list: { qty: number; name: string }[] = [];
     const reLi = /<li>(.*?)<\/li>/gis;
     let m: RegExpExecArray | null;
@@ -211,7 +202,7 @@ async function main() {
   }
 
   // Process kit items found in other categories
-  for (const { key, item: pack } of kitItems) {
+  for (const { item: pack } of kitItems) {
     const sku = pack.url || `KIT-${pack.id}`;
     const defaultPrice = pack.prices?.normal ?? null;
     const studentPrice = pack.prices?.student ?? null;
@@ -265,7 +256,15 @@ async function main() {
     }
   }
 
-  console.log(`✅ Seeded from products.json (prices, student prices, deals, units, packages + ${kitItems.length} kits).`);
+  console.log(`  ✓ Products, packages seeded from products.json (${kitItems.length} kits detected)`);
 }
 
-main().finally(() => prisma.$disconnect());
+// Allow running standalone: ts-node prisma/seed-from-products-json.ts
+if (require.main === module) {
+  const raw = (process.env.DATABASE_URL ?? 'file:./prisma/dev.db').replace(/^file:/, '');
+  const dbUrl = path.isAbsolute(raw) ? raw : path.resolve(raw);
+  const prisma = new PrismaClient({ adapter: new PrismaBetterSqlite3({ url: dbUrl }) });
+  seedProducts(prisma)
+    .catch(console.error)
+    .finally(() => prisma.$disconnect());
+}

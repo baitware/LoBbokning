@@ -2,9 +2,10 @@ import { prisma } from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import ReturnClient from './ReturnClient';
 
-export default async function ReturnPage({ params }: { params: { id: string } }) {
+export default async function ReturnPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const booking = await prisma.booking.findUnique({
-    where: { id: params.id },
+    where: { id },
     include: {
       customer: {
         include: {

@@ -5,9 +5,9 @@ import { prisma } from '@/lib/prisma';
 import { BookingStatus } from '@prisma/client';
 import { createServerErrorResponse } from '@/lib/api-utils';
 
-export async function POST(_: NextRequest, { params }: { params: { id: string }}) {
+export async function POST(_: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const id = params.id;
+    const { id } = await params;
     
     // Get booking info before updating
     const existingBooking = await prisma.booking.findUnique({

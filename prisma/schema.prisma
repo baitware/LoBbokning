@@ -4,7 +4,6 @@ generator client {
 
 datasource db {
   provider = "sqlite"
-  url      = env("DATABASE_URL")
 }
 
 enum BookingStatus {
@@ -109,11 +108,20 @@ model Allocation {
   @@index([start, end])
 }
 
+model AccessoryType {
+  id        String  @id       // e.g. 'xlr', '230v', 'grendosa'
+  name      String            // e.g. 'XLR', '230V', 'Grendosa'
+  variants  String?           // JSON: [{"color":"yellow","label":"Gul","colorCode":"#FCD34D"}]
+  sortOrder Int     @default(0)
+  active    Boolean @default(true)
+}
+
 model Product {
   id         String      @id @default(cuid())
   sku        String      @unique
   name       String
   type       ProductType
+  isPurchase Boolean     @default(false)
   active     Boolean     @default(true)
   categoryId String?
   category   Category?   @relation(fields: [categoryId], references: [id])
@@ -151,7 +159,7 @@ model ProductAlias {
 
 model Package {
   id     String  @id @default(cuid())
-  sku    String  @unique
+  sku    String? @unique
   name   String
   active Boolean @default(true)
 

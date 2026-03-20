@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
     },
     select: {
       id: true, title: true, status: true, pickupAt: true, returnAt: true,
-      customer: { select: { name: true } },
+      customer: { select: { name: true, committee: { select: { name: true } } } },
     },
     orderBy: [{ pickupAt: 'asc' }, { createdAt: 'asc' }],
   });

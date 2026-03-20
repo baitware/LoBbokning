@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run build)",
+      "Bash(npx tsc --noEmit --project tsconfig.json)",
+      "Bash(timeout 10 node -e \"require\\(''./next.config.mjs''\\)\")",
+      "Bash(node --input-type=module -e \"import\\(''./next.config.mjs''\\).then\\(m => { console.log\\(''Config loaded OK:'', JSON.stringify\\(m.default\\)\\); process.exit\\(0\\); }\\)\")",
+      "Bash(node -e \":*)",
+      "Bash(claude plugin:*)",
+      "Bash(mkdir -p \"C:\\\\Users\\\\jonat\\\\OneDrive\\\\Skola\\\\Chalmers-Jontes_IdeaPad\\\\LoB\\\\LoBbokning\\\\.claude\\\\skills\\\\pdf\")",
+      "Bash(cp -r ~/.claude/plugins/marketplaces/anthropic-agent-skills/skills/pdf/. \"C:\\\\Users\\\\jonat\\\\OneDrive\\\\Skola\\\\Chalmers-Jontes_IdeaPad\\\\LoB\\\\LoBbokning\\\\.claude\\\\skills\\\\pdf/\")",
+      "Bash(ls:*)",
+      "Bash(timeout 15 npm run dev)",
+      "Bash(npx tsc:*)"
+    ]
+  }
+}

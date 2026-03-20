@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { formatDateHuman } from '@/lib/date-format';
-import { Check, X, AlertTriangle, Eye, Wrench, FileText } from 'lucide-react';
+import { X, Wrench } from 'lucide-react';
 
 interface RepairStatusModalProps {
   record: any;
@@ -15,301 +15,255 @@ function RepairStatusModal({ record, onClose, onUpdateStatus }: RepairStatusModa
   const [repairNotes, setRepairNotes] = useState(record.repairNotes || '');
 
   const statusOptions = [
-    { value: 'needs_assessment', label: 'Needs Assessment', color: 'bg-red-100 text-red-800' },
-    { value: 'repairable', label: 'Repairable', color: 'bg-blue-100 text-blue-800' },
-    { value: 'needs_repair', label: 'Needs Repair', color: 'bg-orange-100 text-orange-800' },
-    { value: 'total_loss', label: 'Total Loss', color: 'bg-red-200 text-red-900' },
-    { value: 'repaired', label: 'Repaired', color: 'bg-green-100 text-green-800' }
+    { value: 'needs_assessment', label: 'Needs Assessment', cls: 'bg-red-100 text-red-800' },
+    { value: 'repairable',       label: 'Repairable',       cls: 'bg-blue-100 text-blue-800' },
+    { value: 'needs_repair',     label: 'Needs Repair',     cls: 'bg-yellow-100 text-yellow-800' },
+    { value: 'total_loss',       label: 'Total Loss',       cls: 'bg-red-100 text-red-800' },
+    { value: 'repaired',         label: 'Repaired',         cls: 'bg-green-100 text-green-800' },
   ];
 
-  const handleSubmit = () => {
-    onUpdateStatus(record.id, newStatus, repairNotes);
-    onClose();
-  };
-
   return (
-    <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-      <div className="relative top-20 mx-auto p-5 border w-[500px] shadow-lg rounded-md bg-white">
-        <div className="mt-3">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-medium text-gray-900 flex items-center">
-              <Wrench className="w-5 h-5 mr-2" />
-              Damage Record Details
-            </h3>
-            <button
-              onClick={onClose}
-              className="text-gray-400 hover:text-gray-600"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-          
-          <div className="space-y-3 text-sm mb-6">
-            <div>
-              <strong>Booking:</strong> #{record.bookingId.slice(-6)}
+    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+      <div className="bg-white border border-gray-200 rounded-md shadow-md w-full max-w-md max-h-[90vh] flex flex-col">
+        {/* Header */}
+        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
+          <h2 className="text-sm font-semibold text-gray-900 flex items-center gap-1.5">
+            <Wrench size={14} />
+            Damage Record Details
+          </h2>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+            <X size={16} />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="p-4 overflow-y-auto flex-1 space-y-4">
+          {/* Record info */}
+          <div className="space-y-1.5 text-sm">
+            <div className="flex justify-between">
+              <span className="text-gray-500">Booking</span>
+              <span className="font-mono text-gray-700">#{record.bookingId.slice(-6)}</span>
             </div>
-            <div>
-              <strong>Customer:</strong> {record.booking?.customer?.name || 'Unknown'}
+            <div className="flex justify-between">
+              <span className="text-gray-500">Customer</span>
+              <span className="text-gray-900">{record.booking?.customer?.name || 'Unknown'}</span>
             </div>
-            <div>
-              <strong>Item:</strong> {
-                record.bookingLine?.product?.name || 
-                record.bookingLine?.package?.name || 
-                record.bookingLine?.rawLabel || 
-                'Unknown Item'
-              }
+            <div className="flex justify-between">
+              <span className="text-gray-500">Item</span>
+              <span className="text-gray-900">
+                {record.bookingLine?.product?.name ||
+                  record.bookingLine?.package?.name ||
+                  record.bookingLine?.rawLabel ||
+                  'Unknown Item'}
+              </span>
             </div>
-            <div>
-              <strong>Cost:</strong> {(record.costCents / 100).toFixed(2)} SEK
+            <div className="flex justify-between">
+              <span className="text-gray-500">Cost</span>
+              <span className="text-gray-900 font-medium">{(record.costCents / 100).toFixed(2)} SEK</span>
             </div>
-            <div>
-              <strong>Description:</strong>
-              <p className="mt-1 text-gray-600 bg-gray-50 p-2 rounded">
-                {record.description}
-              </p>
-            </div>
+            {record.description && (
+              <div>
+                <span className="text-gray-500 block mb-1">Description</span>
+                <p className="text-gray-700 bg-gray-50 border border-gray-200 rounded px-2.5 py-1.5 text-xs">
+                  {record.description}
+                </p>
+              </div>
+            )}
           </div>
 
-          {/* Repair Status Update */}
-          <div className="border-t pt-4">
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+          {/* Repair status */}
+          <div className="border-t border-gray-100 pt-4 space-y-3">
+            <div className="space-y-1">
+              <label className="block text-xs font-medium text-gray-600 uppercase tracking-wide">
                 Repair Status
               </label>
-              <div className="grid grid-cols-1 gap-2">
-                {statusOptions.map((option) => (
+              <div className="space-y-1.5">
+                {statusOptions.map((opt) => (
                   <button
-                    key={option.value}
-                    onClick={() => setNewStatus(option.value)}
-                    className={`p-2 text-left rounded-md border-2 transition-colors ${
-                      newStatus === option.value
+                    key={opt.value}
+                    onClick={() => setNewStatus(opt.value)}
+                    className={`w-full text-left px-3 py-2 rounded border text-sm ${
+                      newStatus === opt.value
                         ? 'border-blue-500 bg-blue-50'
-                        : 'border-gray-200 hover:border-gray-300'
+                        : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
                     }`}
                   >
-                    <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${option.color}`}>
-                      {option.label}
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${opt.cls}`}>
+                      {opt.label}
                     </span>
                   </button>
                 ))}
               </div>
             </div>
 
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+            <div className="space-y-1">
+              <label className="block text-xs font-medium text-gray-600 uppercase tracking-wide">
                 Repair Notes
               </label>
               <textarea
                 value={repairNotes}
                 onChange={(e) => setRepairNotes(e.target.value)}
                 rows={3}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Add notes about repair status, actions taken, etc..."
+                className="w-full px-2.5 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                placeholder="Notes about repair status, actions taken, etc."
               />
             </div>
           </div>
+        </div>
 
-          <div className="flex justify-end space-x-3">
-            <button
-              onClick={onClose}
-              className="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={handleSubmit}
-              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-            >
-              Update Status
-            </button>
-          </div>
+        {/* Footer */}
+        <div className="flex justify-end gap-2 px-4 py-3 border-t border-gray-200 bg-gray-50">
+          <button
+            onClick={onClose}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-gray-300 text-gray-700 text-sm font-medium rounded hover:bg-gray-50"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={() => { onUpdateStatus(record.id, newStatus, repairNotes); onClose(); }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white text-sm font-medium rounded hover:bg-blue-700"
+          >
+            Update Status
+          </button>
         </div>
       </div>
     </div>
   );
 }
 
+const DAMAGE_TYPE_CLS: Record<string, string> = {
+  lost:   'bg-red-100 text-red-800',
+  broken: 'bg-yellow-100 text-yellow-800',
+  worn:   'bg-gray-100 text-gray-700',
+};
+
+const REPAIR_STATUS_CLS: Record<string, string> = {
+  needs_assessment: 'bg-red-100 text-red-800',
+  repairable:       'bg-blue-100 text-blue-800',
+  needs_repair:     'bg-yellow-100 text-yellow-800',
+  total_loss:       'bg-red-100 text-red-800',
+  repaired:         'bg-green-100 text-green-800',
+};
+
+const REPAIR_STATUS_LABEL: Record<string, string> = {
+  needs_assessment: 'Needs Assessment',
+  repairable:       'Repairable',
+  needs_repair:     'Needs Repair',
+  total_loss:       'Total Loss',
+  repaired:         'Repaired',
+};
+
+type FilterKey = 'all' | 'needs_assessment' | 'needs_repair' | 'repaired';
+
+const FILTERS: { key: FilterKey; label: string }[] = [
+  { key: 'all',              label: 'All' },
+  { key: 'needs_assessment', label: 'Needs Assessment' },
+  { key: 'needs_repair',     label: 'Needs Repair' },
+  { key: 'repaired',         label: 'Repaired' },
+];
+
 interface DamageManagementClientProps {
   damageRecords: any[];
 }
 
 export default function DamageManagementClient({ damageRecords }: DamageManagementClientProps) {
-  const [filter, setFilter] = useState<'all' | 'needs_assessment' | 'needs_repair' | 'repaired'>('all');
+  const [filter, setFilter] = useState<FilterKey>('all');
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
 
-  const filteredRecords = damageRecords.filter(record => {
-    if (filter === 'needs_assessment') return record.repairStatus === 'needs_assessment';
-    if (filter === 'needs_repair') return record.repairStatus === 'needs_repair';
-    if (filter === 'repaired') return record.repairStatus === 'repaired';
-    return true;
-  });
+  const filteredRecords = filter === 'all'
+    ? damageRecords
+    : damageRecords.filter(r => r.repairStatus === filter);
 
-    const handleRepairStatusUpdate = async (recordId: string, status: string, notes?: string) => {
+  const handleRepairStatusUpdate = async (recordId: string, status: string, notes?: string) => {
     try {
-      const response = await fetch(`/api/damage-records/${recordId}/repair-status`, {
+      const res = await fetch(`/api/damage-records/${recordId}/repair-status`, {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          repairStatus: status,
-          repairNotes: notes
-        }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ repairStatus: status, repairNotes: notes }),
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to update repair status');
-      }
-
-      // Reload the page to show updated data
+      if (!res.ok) throw new Error('Failed to update repair status');
       window.location.reload();
-    } catch (error) {
-      console.error('Error updating repair status:', error);
+    } catch {
       alert('Failed to update repair status. Please try again.');
-    }
-  };
-
-  const getDamageTypeColor = (type: string) => {
-    switch (type) {
-      case 'lost': return 'bg-red-100 text-red-800';
-      case 'broken': return 'bg-orange-100 text-orange-800';
-      case 'worn': return 'bg-yellow-100 text-yellow-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
-  };
-
-  const getRepairStatusColor = (status: string) => {
-    switch (status) {
-      case 'needs_assessment': return 'bg-red-100 text-red-800';
-      case 'repairable': return 'bg-blue-100 text-blue-800';
-      case 'needs_repair': return 'bg-orange-100 text-orange-800';
-      case 'total_loss': return 'bg-red-200 text-red-900';
-      case 'repaired': return 'bg-green-100 text-green-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
-  };
-
-  const getRepairStatusLabel = (status: string) => {
-    switch (status) {
-      case 'needs_assessment': return 'Needs Assessment';
-      case 'repairable': return 'Repairable';
-      case 'needs_repair': return 'Needs Repair';
-      case 'total_loss': return 'Total Loss';
-      case 'repaired': return 'Repaired';
-      default: return status;
     }
   };
 
   return (
     <div>
-      {/* Filter Buttons */}
-      <div className="px-6 py-4 border-b border-gray-200">
-        <div className="flex space-x-2 flex-wrap gap-2">
+      {/* Filters */}
+      <div className="px-4 py-2.5 border-b border-gray-200 flex gap-1.5 flex-wrap">
+        {FILTERS.map(({ key, label }) => (
           <button
-            onClick={() => setFilter('all')}
-            className={`px-3 py-1 rounded-md text-sm font-medium ${
-              filter === 'all' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-700'
+            key={key}
+            onClick={() => setFilter(key)}
+            className={`px-2.5 py-1 rounded text-xs font-medium ${
+              filter === key
+                ? 'bg-blue-100 text-blue-800'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
             }`}
           >
-            All ({damageRecords.length})
+            {label} ({key === 'all' ? damageRecords.length : damageRecords.filter(r => r.repairStatus === key).length})
           </button>
-          <button
-            onClick={() => setFilter('needs_assessment')}
-            className={`px-3 py-1 rounded-md text-sm font-medium ${
-              filter === 'needs_assessment' ? 'bg-red-100 text-red-800' : 'bg-gray-100 text-gray-700'
-            }`}
-          >
-            Needs Assessment ({damageRecords.filter(r => r.repairStatus === 'needs_assessment').length})
-          </button>
-          <button
-            onClick={() => setFilter('needs_repair')}
-            className={`px-3 py-1 rounded-md text-sm font-medium ${
-              filter === 'needs_repair' ? 'bg-orange-100 text-orange-800' : 'bg-gray-100 text-gray-700'
-            }`}
-          >
-            Needs Repair ({damageRecords.filter(r => r.repairStatus === 'needs_repair').length})
-          </button>
-          <button
-            onClick={() => setFilter('repaired')}
-            className={`px-3 py-1 rounded-md text-sm font-medium ${
-              filter === 'repaired' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-700'
-            }`}
-          >
-            Repaired ({damageRecords.filter(r => r.repairStatus === 'repaired').length})
-          </button>
-        </div>
+        ))}
       </div>
 
       {/* Table */}
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Date
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Booking
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Customer
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Item
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Type
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Cost
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Repair Status
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Actions
-              </th>
+        <table className="min-w-full text-sm">
+          <thead>
+            <tr className="border-b border-gray-200 bg-gray-50">
+              <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+              <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Booking</th>
+              <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
+              <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Item</th>
+              <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+              <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cost</th>
+              <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Repair Status</th>
+              <th className="px-3 py-2"></th>
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
+          <tbody className="divide-y divide-gray-100">
             {filteredRecords.map((record) => (
-              <tr key={record.id}>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+              <tr key={record.id} className="hover:bg-gray-50">
+                <td className="px-3 py-2 text-gray-500 whitespace-nowrap">
                   {formatDateHuman(record.createdAt)}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-blue-600">
-                  <a href={`/bookings/${record.bookingId}/fulfill`} className="hover:underline">
+                <td className="px-3 py-2 whitespace-nowrap">
+                  <a
+                    href={`/bookings/${record.bookingId}/fulfill`}
+                    className="font-mono text-xs text-blue-600 hover:underline"
+                  >
                     #{record.bookingId.slice(-6)}
                   </a>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                <td className="px-3 py-2 text-gray-900 whitespace-nowrap">
                   {record.booking?.customer?.name || 'Unknown'}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                  {record.bookingLine?.product?.name || 
-                   record.bookingLine?.package?.name || 
-                   record.bookingLine?.rawLabel || 
-                   'Unknown Item'}
+                <td className="px-3 py-2 text-gray-900">
+                  {record.bookingLine?.product?.name ||
+                    record.bookingLine?.package?.name ||
+                    record.bookingLine?.rawLabel ||
+                    'Unknown Item'}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${getDamageTypeColor(record.damageType)}`}>
+                <td className="px-3 py-2 whitespace-nowrap">
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${DAMAGE_TYPE_CLS[record.damageType] ?? 'bg-gray-100 text-gray-700'}`}>
                     {record.damageType}
                   </span>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                <td className="px-3 py-2 text-gray-900 font-medium whitespace-nowrap">
                   {(record.costCents / 100).toFixed(2)} SEK
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${getRepairStatusColor(record.repairStatus || 'needs_assessment')}`}>
-                    {getRepairStatusLabel(record.repairStatus || 'needs_assessment')}
+                <td className="px-3 py-2 whitespace-nowrap">
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${REPAIR_STATUS_CLS[record.repairStatus ?? 'needs_assessment'] ?? 'bg-gray-100 text-gray-700'}`}>
+                    {REPAIR_STATUS_LABEL[record.repairStatus ?? 'needs_assessment'] ?? record.repairStatus}
                   </span>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                <td className="px-3 py-2 whitespace-nowrap">
                   <button
                     onClick={() => setSelectedRecord(record)}
-                    className="text-blue-600 hover:text-blue-800"
+                    className="text-xs text-blue-600 hover:text-blue-800 font-medium"
                   >
-                    <Eye className="w-4 h-4" />
+                    Edit
                   </button>
                 </td>
               </tr>
@@ -318,9 +272,8 @@ export default function DamageManagementClient({ damageRecords }: DamageManageme
         </table>
       </div>
 
-      {/* Detail Modal */}
       {selectedRecord && (
-        <RepairStatusModal 
+        <RepairStatusModal
           record={selectedRecord}
           onClose={() => setSelectedRecord(null)}
           onUpdateStatus={handleRepairStatusUpdate}

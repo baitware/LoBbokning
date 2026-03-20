@@ -31,7 +31,7 @@ Customer emails booking request (or staff creates manually)
 ### Key Business Rules
 - **Sundays excluded** from billing and blocked in date pickers (business closed Sundays)
 - **Pickup/return times fixed at 12:00 noon** (all dates stored as ISO with T12:00:00)
-- **Prices are ex-VAT** throughout; VAT is 25%
+- **Prices are ex-VAT** throughout;
 - **Currency: SEK** (Swedish kronor), all money stored in **cents** (öre)
 - **Student pricing**: customers flagged `isStudent` get discounted rates
 - **Deal pricing**: bulk discounts when qty >= `dealX` threshold
@@ -44,9 +44,9 @@ Customer emails booking request (or staff creates manually)
 
 | Layer | Technology | Version |
 |-------|-----------|---------|
-| Framework | Next.js (App Router) | 14.2.33 |
+| Framework | Next.js (App Router) | 16.2.0 |
 | Language | TypeScript (strict) | 5.5.4 |
-| Database | SQLite via Prisma ORM | Prisma 6.17.0 |
+| Database | SQLite via Prisma ORM | Prisma 7.5.0 |
 | Styling | Tailwind CSS | 3.4.7 |
 | Data fetching | SWR | 2.2.5 |
 | Dates | date-fns | 3.6.0 |
@@ -400,7 +400,8 @@ These rules emerged from past bugs. **Do not violate them:**
 
 ### Known Issues
 - No authentication — app is open (planned for later phase)
-- Some TypeScript warnings for newer Prisma fields (non-blocking, builds succeed)
+- **Next.js 15+**: `params` and `searchParams` are now Promises in route handlers and page components — all dynamic routes already updated to `await params`
+- **9 npm audit warnings** — all inside `@prisma/dev` (Prisma Studio's internal web server, `hono`/`lodash`). Zero impact on the running app; only relevant if running `npx prisma studio`. The only fix npm offers is to downgrade Prisma to 6.19.2. Tracked upstream — wait for a Prisma 7.x patch.
 
 ## 9. Development Setup
 
@@ -408,9 +409,10 @@ These rules emerged from past bugs. **Do not violate them:**
 npm i                                    # Install dependencies
 cp .env.example .env                     # DATABASE_URL="file:./dev.db"
 npx prisma generate                      # Generate Prisma client
-npx prisma migrate dev --name init       # Apply migrations
-npm run prisma:seed                      # Seed demo data
-npm run seed:products                    # Import products from products.json
+npx prisma migrate dev --name init       # Apply migrations (also runs prisma db seed automatically)
+# If seeding didn't run automatically, seed manually in this order:
+npm run seed:products                    # 1. Import products/packages from products.json (MUST run first)
+npm run prisma:seed                      # 2. Seed demo bookings, customers, sections
 npm run dev                              # Start at http://localhost:3000
 ```
 
@@ -419,8 +421,9 @@ npm run dev                              # Start at http://localhost:3000
 npm run dev                # Start dev server
 npm run build              # Production build
 npx prisma studio          # Visual database browser
-npx prisma migrate dev     # Apply new migrations
+npx prisma migrate dev     # Apply new migrations (auto-seeds via prisma.seed in package.json)
 npx prisma generate        # Regenerate client after schema changes
+npx prisma db seed         # Re-seed without migrating (runs seed:products then prisma:seed)
 ```
 
 ## 10. API Reference (Quick)

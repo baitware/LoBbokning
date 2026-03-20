@@ -34,9 +34,9 @@ async function maybeRebuildAllocations(bookingId: string) {
   }
 }
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const bookingId = params.id;
+    const { id: bookingId } = await params;
     const body = await req.json().catch(() => ({}));
     
     const validation = validateBookingLineInput(body);
@@ -123,15 +123,20 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 }
 
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const bookingId = params.id;
+    const { id: bookingId } = await params;
     const body = await req.json().catch(() => ({}));
     const lineId: string = body.lineId;
     const qty: number = Number(body.qty);
 
     if (!lineId) return createJsonResponse(400, { ok: false, error: 'missing-lineId' });
     if (!Number.isFinite(qty) || qty < 1) return createJsonResponse(400, { ok: false, error: 'bad-qty' });
+
+    const existing = await prisma.bookingLine.findUnique({ where: { id: lineId }, select: { bookingId: true } });
+    if (!existing || existing.bookingId !== bookingId) {
+      return createJsonResponse(404, { ok: false, error: 'not-found' });
+    }
 
     const updated = await prisma.bookingLine.update({
       where: { id: lineId },
@@ -146,12 +151,17 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const bookingId = params.id;
+    const { id: bookingId } = await params;
     const { searchParams } = new URL(req.url);
     const lineId = searchParams.get('lineId') || undefined;
     if (!lineId) return createJsonResponse(400, { ok: false, error: 'missing-lineId' });
+
+    const existing = await prisma.bookingLine.findUnique({ where: { id: lineId }, select: { bookingId: true } });
+    if (!existing || existing.bookingId !== bookingId) {
+      return createJsonResponse(404, { ok: false, error: 'not-found' });
+    }
 
     await prisma.bookingLine.delete({ where: { id: lineId } });
     await maybeRebuildAllocations(bookingId);

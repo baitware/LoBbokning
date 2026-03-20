@@ -3,11 +3,12 @@ export const runtime = 'nodejs';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { checkBookingAvailability, rebuildAllocationsForBooking } from '@/lib/availability';
+import { updateCustomerStats } from '@/lib/customer-utils';
 import { BookingStatus } from '@prisma/client';
 
-export async function POST(_: NextRequest, { params }: { params: { id: string }}) {
+export async function POST(_: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const id = params.id;
+    const { id } = await params;
 
     // Check availability before entering transaction
     const { issues } = await checkBookingAvailability(id);
@@ -44,7 +45,6 @@ export async function POST(_: NextRequest, { params }: { params: { id: string }}
     // Update customer stats (non-critical — don't fail the approval)
     if (b.customerId) {
       try {
-        const { updateCustomerStats } = await import('@/lib/customer-utils');
         await updateCustomerStats(b.customerId);
       } catch (e) {
         console.error('Failed to update customer stats after approval:', e);

@@ -31,21 +31,28 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: API_ERRORS.BAD_JSON }, { status: 400 });
     }
 
+    // Validate customer email is present and well-formed
+    const rawEmail: unknown = payload.customer?.email;
+    if (typeof rawEmail !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+      return NextResponse.json({ ok: false, error: 'missing-or-invalid-customer-email' }, { status: 400 });
+    }
+    const customerEmail = rawEmail;
+
     const externalRef = body['message_id'] || body?.headers?.['message-id'] || null;
 
     const name = payload.customer?.fullName ||
                  [payload.customer?.firstName, payload.customer?.lastName].filter(Boolean).join(' ') ||
-                 payload.customer?.email || 'Customer';
+                 customerEmail;
 
     const cust = await prisma.customer.upsert({
-      where: { email: payload.customer?.email },
-      update: { 
+      where: { email: customerEmail },
+      update: {
         name,
         isStudent: payload.customer?.isStudent ?? undefined,
       },
-      create: { 
-        name, 
-        email: payload.customer?.email, 
+      create: {
+        name,
+        email: customerEmail,
         phone: payload.customer?.telephone ?? null,
         isStudent: payload.customer?.isStudent ?? false,
       },
